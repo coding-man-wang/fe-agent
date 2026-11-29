@@ -19,6 +19,7 @@ from agent_core.codebase.hybrid_relevance import HybridRelevantFileSelector
 from agent_core.codebase.task_retrieval import TaskRetrievalService
 
 from .catalog import CommittedCatalog, safe_path
+from .query_routing import path_query_shape, stem_matches
 from .contracts import Contract, EvidenceGap, RetrievalBudget
 
 
@@ -248,11 +249,27 @@ class RetrievalBackend:
         limit = min(60, self.budget.max_candidates_per_call * 4)
         candidates: list[Candidate] = []
         normalized_tokens: list[str] = []
+        shape, explicit_hits = path_query_shape(query, self.catalog.files, is_safe=safe_path) if strategy == "path" else ("implicit", [])
+        if shape == "unsafe":
+            return []
         path_hits = authorized_path_matches(query, self.catalog.files) if strategy in {"path", "auto"} else []
+        if strategy == "path":
+            path_hits = sorted(set(path_hits) | set(explicit_hits))
         if path_hits:
             candidates = [Candidate(path=path, channel="path") for path in path_hits]
         elif strategy == "path":
-            return []
+            if shape == "explicit":
+                return []
+            # A natural-language path request is not an actual path. Try a
+            # bounded number of identifiers, without expanding the catalog.
+            normalized_tokens = identifiers_in(query)[:4]
+            for token in normalized_tokens:
+                candidates.extend(self._symbols(gap.model_copy(update={"query": token})))
+            candidates.extend(Candidate(path=path, channel="path") for path in
+                              stem_matches(normalized_tokens, self.catalog.files))
+            if not candidates:
+                for token in normalized_tokens:
+                    candidates.extend(self._exact_candidates(self._lexical(token, limit)))
         elif strategy == "dependency" or (strategy == "auto" and gap.source_path
                                            and (query.startswith(("./", "../", "@/")) or query == "*")):
             candidates = self._dependency(gap)

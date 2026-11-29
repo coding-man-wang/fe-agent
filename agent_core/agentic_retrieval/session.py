@@ -12,6 +12,8 @@ from agent_core.tools.registry import ToolRegistry
 from .contracts import Contract, EvidenceGap, InvestigationScope, PathText, RetrievalBudget, RetrievalRequest
 from .evidence import EvidenceWindow
 from .retrieval import RetrievalBackend
+from .catalog import safe_path
+from .query_routing import path_query_shape
 
 
 class ReadWindowArgs(Contract):
@@ -178,10 +180,21 @@ class RetrievalSession:
         if not new_locations and not newly_admitted:
             output["status"] = ("admission_budget_exhausted" if rejected_budget
                                 else "no_new_candidates" if output["candidates"] else "no_matches")
+        # Audit only the shape and authorized matches; never inspect denied files
+        # to distinguish absence from authorization or catalog exclusions.
+        routing_status = None
+        if gap.strategy == "path":
+            shape, _ = path_query_shape(gap.query, self.catalog.files, is_safe=safe_path)
+            routing_status = ("unsafe_query" if shape == "unsafe" else
+                              "explicit_path_matched" if shape == "explicit" and hits else
+                              "explicit_path_not_matched_in_authorized_catalog" if shape == "explicit" else
+                              "identifier_path_or_fallback")
         # Log counts and locators (no code); no oracle input enters this log.
         self.retrieval_events.append({"criterion_id": gap.criterion_id,
                                       "requested_strategy": gap.strategy,
                                       "query": gap.query, "source_path": gap.source_path,
+                                      "effective_channels": sorted({hit.channel for hit in hits}),
+                                      "routing_status": routing_status,
                                       "status": output["status"],
                                       "admitted_paths": newly_admitted,
                                       "candidates": output["candidates"]})

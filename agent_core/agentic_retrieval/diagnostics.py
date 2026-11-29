@@ -1,0 +1,33 @@
+"""Project only bounded runtime metadata, never provider history or source text."""
+import json
+
+_FIELDS = {
+    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase'),
+    'llm_completed': ('reported_tokens', 'prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'response_status', 'incomplete_reason', 'tool_call_count'),
+    'finalization_started': ('reason', 'projected_input_bytes', 'history_input_bytes'),
+    'final_validation_failed': ('validation_code', 'error_type'),
+    'budget_preflight_blocked': ('remaining_tokens', 'estimated_input_tokens'),
+    'exploration_draft_truncated': (),
+}
+
+
+def runtime_diagnostics(result):
+    criteria = [{'criterion_id': c.criterion_id, 'question': c.question} for c in result.scope.criteria]
+    ids = {c['criterion_id'] for c in criteria}
+    events = []
+    for event in getattr(result.runtime, "trace", ()):
+        if event.event in _FIELDS:
+            events.append({'step': event.step, 'event': event.event,
+                           'data': {k: event.data[k] for k in _FIELDS[event.event] if k in event.data}})
+    states = []
+    raw = getattr(result.runtime, "candidate_output", None)
+    if isinstance(raw, str) and raw and len(raw) <= 200_000:
+        try:
+            value = json.loads(raw)
+            for answer in value.get('answers', [])[:len(ids)]:
+                if isinstance(answer, dict) and isinstance(answer.get('criterion_id'), str) and answer.get('criterion_id') in ids and answer.get('status') in ('resolved', 'unresolved'):
+                    states.append({'criterion_id': answer['criterion_id'], 'status': answer['status']})
+        except (ValueError, TypeError, AttributeError):
+            pass
+    return {'criteria': criteria, 'events': events, 'unvalidated_draft_states': states,
+            'validation_code': result.validation_code}

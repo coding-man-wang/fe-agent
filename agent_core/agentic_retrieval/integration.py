@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from time import perf_counter
 from typing import Literal
+from uuid import uuid4
 
 from agent_core.change_surface.errors import InvestigationArtifactBuildError
 from agent_core.change_surface.investigation import InvestigationArtifactBuilder
@@ -23,6 +24,9 @@ from .contracts import InvestigationReport, InvestigationScope, RetrievalBudget
 from .controller import AgenticRetrievalController
 from .evidence import EvidenceError
 from .retrieval import RetrievalBackend
+from .diagnostics import runtime_diagnostics
+from .readiness import assert_artifact_ready, role_comparison
+from .ablation import AblationPlan, AblationPreconditionError, comparison_digest, recovery_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -155,11 +159,15 @@ class AgenticInvestigationBuilder:
                  mode: Literal["shadow", "active"], report_path: Path,
                  budget: RetrievalBudget | None = None, runtime_config: RuntimeConfig | None = None,
                  runtime_llm=None, embedding_provider=None,
-                 approved_target_candidates: tuple[str, ...] = (), aliases=None):
+                 approved_target_candidates: tuple[str, ...] = (), aliases=None,
+                 ablation: AblationPlan | None = None):
         if mode not in {"shadow", "active"}:
             raise ValueError("invalid integration mode")
         if any(not read_policy.permits(path) for path in approved_target_candidates):
             raise ValueError("approved target candidate is outside read policy")
+        if ablation is not None and mode != "shadow":
+            raise ValueError("ablation is shadow-only")
+        self.ablation = ablation
         self.baseline = baseline_builder
         self.llm = baseline_builder.llm  # preserve existing builder interface
         self.runtime_llm = runtime_llm if runtime_llm is not None else self.llm
@@ -184,7 +192,7 @@ class AgenticInvestigationBuilder:
         with self.report_path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(data, ensure_ascii=False, allow_nan=False) + "\n")
 
-    async def _candidate(self, bundle):
+    async def _candidate(self, bundle, *, ablation_audit=None):
         # The legacy fresh preparation uses the working tree for Baseline.
         # Require it to match the approved commit before treating its selection
         # as a comparable initial context. Candidate source itself is pinned.
@@ -193,6 +201,26 @@ class AgenticInvestigationBuilder:
                                             revision=self.revision)
         scope = InvestigationScope.from_task(bundle.task, bundle.requirement)
         initial_paths, seed_ranges = _source_ranges(bundle, catalog)
+        model_context = _safe_model_context(self.baseline, bundle)
+        role_policy = _role_policy(self.baseline)
+        if ablation_audit is not None:
+            if self.mode != "shadow" or self.ablation is None:
+                raise ValueError("ablation is shadow-only")
+            ablation_audit.update(
+                original_paths=list(initial_paths),
+                comparison_digest=comparison_digest({
+                    "revision": self.revision, "scope": scope.model_dump(mode="json"),
+                    "initial_paths": initial_paths, "seed_ranges": seed_ranges,
+                    "model_context": model_context, "role_policy": role_policy,
+                    "budget": self.budget.model_dump(mode="json"),
+                    "read_policy": self.policy.model_dump(mode="json"),
+                    "semantic_enabled": self.embedding_provider is not None,
+                    "runtime_config": self.config.model_dump(mode="json") if self.config else None,
+                }),
+            )
+            initial_paths, seed_ranges, removed = self.ablation.select(
+                ablation_audit["group"], initial_paths, seed_ranges, catalog.files)
+            ablation_audit.update(selected_paths=list(initial_paths), removed_paths=list(removed))
         if self.mode == "active":
             # Reading a new file does not automatically extend the original
             # investigation's candidate-target upper bound. Newly discovered
@@ -205,28 +233,65 @@ class AgenticInvestigationBuilder:
             await backend.prepare_semantic(self.embedding_provider)
             result = await AgenticRetrievalController(llm=self.runtime_llm, runtime_config=self.config).run(
                 backend=backend, scope=scope, initial_paths=initial_paths, seed_ranges=seed_ranges,
-                mode="adaptive", model_context=_safe_model_context(self.baseline, bundle),
-                role_policy=_role_policy(self.baseline), require_roles=True,
+                mode="adaptive", model_context=model_context,
+                role_policy=role_policy, require_roles=True,
                 candidate_target_ceiling=ceiling)
         assert_clean_revision(self.root, self.revision)
         candidate = None
         if result.report is not None and result.runtime.status == "completed":
-            read_only = sorted(item.relative_path for item in result.report.observed_files
-                               if ceiling is not None and item.relative_path not in ceiling)
-            candidate = to_artifact(result.report, read_only_paths=read_only)
+            try:
+                report = assert_artifact_ready(result, scope=scope, catalog=catalog, ceiling=ceiling)
+            except EvidenceError as exc:
+                result.diagnostics.append({"code": "artifact_readiness_blocked", "validation_code": exc.code})
+            else:
+                # All dynamically read evidence outside the host ceiling remains read-only,
+                # including evidence not used in a role assessment.
+                read_only = sorted(path for path in result.evidence_paths
+                                   if ceiling is not None and path not in ceiling)
+                candidate = to_artifact(report, read_only_paths=read_only)
         return result, candidate
 
     async def build(self, *, bundle) -> InvestigationArtifact:
         # Shadow uses the original result object and never puts the candidate
         # artifact into the run-scoped ArtifactStore.
+        baseline_started = perf_counter()
         baseline = await self.baseline.build(bundle=bundle) if self.mode == "shadow" else None
+        baseline_elapsed_ms = round((perf_counter() - baseline_started) * 1000, 2) if baseline is not None else None
+        if self.ablation is not None:
+            if bundle.task.task_id != self.ablation.task_id:
+                try:
+                    self._audit({"task_id": bundle.task.task_id, "revision": self.revision,
+                                 "mode": "shadow", "status": "skipped", "reason": "ablation_task_not_selected",
+                                 "consumed_artifact": "baseline", "artifact_ready": False})
+                except Exception:
+                    logger.warning("v1.6 shadow audit failed", exc_info=True)
+                return baseline
+            # Same task, baseline, scope, source revision and configuration.
+            # Each group creates a new controller/backend/session in _candidate.
+            experiment_id = str(uuid4())
+            for group in ("D0", "D1", "D2"):
+                await self._build_one(bundle, baseline, baseline_elapsed_ms, group=group, experiment_id=experiment_id)
+            return baseline
+        return await self._build_one(bundle, baseline, baseline_elapsed_ms)
+
+    async def _build_one(self, bundle, baseline, baseline_elapsed_ms, *, group=None, experiment_id=None):
         started = perf_counter()
         data = {"task_id": bundle.task.task_id, "revision": self.revision, "mode": self.mode,
-                "baseline_targets": _targets(baseline)}
+                "baseline_targets": _targets(baseline), "baseline_elapsed_ms": baseline_elapsed_ms,
+                "consumed_artifact": "baseline" if baseline is not None else None,
+                "artifact_ready": False, "role_comparison": role_comparison(baseline, None)}
         candidate = None
+        ablation_audit = {"group": group, "experiment_id": experiment_id, "ablation_applied": False} if group is not None else None
+        if ablation_audit is not None:
+            data["ablation"] = ablation_audit
         try:
-            result, candidate = await self._candidate(bundle.model_copy(deep=True))
+            if ablation_audit is None:
+                result, candidate = await self._candidate(bundle.model_copy(deep=True))
+            else:
+                result, candidate = await self._candidate(bundle.model_copy(deep=True), ablation_audit=ablation_audit)
+                ablation_audit.update(recovery_metrics(ablation_audit["removed_paths"], result, artifact_ready=candidate is not None))
             data.update(status=result.runtime.status, reason=result.runtime.reason,
+                        candidate_run_id=result.runtime.run_id,
                         validation_code=result.validation_code, reported_tokens=result.runtime.reported_tokens,
                         usage_complete=result.runtime.usage_complete, steps=result.runtime.steps,
                         tool_calls=result.runtime.tool_calls, initial_paths=list(result.initial_paths),
@@ -236,9 +301,17 @@ class AgenticInvestigationBuilder:
                         added_targets=sorted(set(_targets(candidate)) - set(_targets(baseline))) if baseline is not None else [],
                         removed_targets=sorted(set(_targets(baseline)) - set(_targets(candidate))) if baseline is not None and candidate is not None else [],
                         retrieval_events=result.retrieval_events, diagnostics=result.diagnostics)
+            data["runtime_diagnostics"] = runtime_diagnostics(result)
+            data.update(artifact_ready=candidate is not None,
+                        role_comparison=role_comparison(baseline, candidate),
+                        criteria_total=len(result.scope.criteria),
+                        criteria_resolved=sum(a.status == "resolved" for a in result.report.answers) if result.report else 0,
+                        consumed_artifact="baseline" if self.mode == "shadow" else ("candidate" if candidate is not None else None))
             if candidate is None and self.mode == "active":
                 raise InvestigationArtifactBuildError(f"v1.6 investigation blocked: {result.validation_code or result.runtime.reason}")
         except Exception as exc:
+            if isinstance(exc, AblationPreconditionError) and ablation_audit is not None:
+                ablation_audit["precondition_error"] = str(exc)
             if "status" not in data:
                 data.update(status="failed", reason=getattr(exc, "code", type(exc).__name__))
             data["error_type"] = type(exc).__name__
@@ -274,6 +347,7 @@ def make_embedding_provider(enabled: bool):
 def maybe_agentic_builder(*, baseline_builder, repository_root, expected_revision, report_path):
     """Default off; explicit host-only environment settings for fresh Harness runs."""
     mode = os.getenv("FE_AGENT_V16_MODE", "off").strip().lower()
+    ablation = AblationPlan.from_env(os.environ, mode=mode)
     if mode == "off":
         return baseline_builder
     if mode not in {"shadow", "active"}:
@@ -287,6 +361,6 @@ def maybe_agentic_builder(*, baseline_builder, repository_root, expected_revisio
         expected_revision=expected_revision,
         read_policy=ReadPolicy(allowed_prefixes=values("FE_AGENT_V16_READ_PREFIXES"),
                                allowed_paths=values("FE_AGENT_V16_READ_FILES")),
-        mode=mode, report_path=report_path,
+        mode=mode, report_path=report_path, ablation=ablation,
         approved_target_candidates=values("FE_AGENT_V16_APPROVED_TARGET_CANDIDATES"),
         embedding_provider=make_embedding_provider(os.getenv("FE_AGENT_V16_ENABLE_SEMANTIC") == "1"))
