@@ -12,8 +12,9 @@ from .contracts import (Citation, CitationReference, Contract, InvestigationDraf
 
 
 class EvidenceError(ValueError):
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, *, repair_feedback: dict | None = None):
         self.code = code
+        self.repair_feedback = repair_feedback
         super().__init__(message)
 
 
@@ -209,6 +210,7 @@ class CompletionGate:
             elif not set(criteria[criterion_id].required_paths) <= paths:
                 raise EvidenceError("required_evidence_missing", "criterion lacks required path evidence")
         role_paths = set()
+        unresolved_targets = set()
         for assessment in report.observed_files:
             path = assessment.relative_path
             if path in role_paths:
@@ -227,11 +229,28 @@ class CompletionGate:
                 if self.candidate_target_ceiling is not None and path not in self.candidate_target_ceiling:
                     raise EvidenceError("new_target_requires_approval", "new write-bearing role requires host approval")
                 if not any(answers[cid].status == "resolved" for cid in ids):
-                    raise EvidenceError("unresolved_target", "candidate target has no resolved criterion")
-        if unresolved:
-            raise EvidenceError("unresolved_criteria", "one or more mandatory criteria unresolved")
-        if self.require_roles and not set().union(*answer_paths.values()) <= role_paths:
-            raise EvidenceError("missing_file_assessment", "every cited file needs a role assessment")
+                    unresolved_targets.add(path)
+        missing_roles = (set().union(*answer_paths.values()) - role_paths
+                         if self.require_roles else set())
+        # Defer recoverable failures until ALL citations, identities and roles
+        # have passed their hard checks. A bad later role must never be masked
+        # by an earlier unresolved target.
+        if unresolved_targets or unresolved or missing_roles:
+            code, message = (
+                ("unresolved_target", "candidate target has no resolved criterion") if unresolved_targets else
+                ("unresolved_criteria", "one or more mandatory criteria unresolved") if unresolved else
+                ("missing_file_assessment", "every cited file needs a role assessment"))
+            # Explicit hard requirements outside the committed catalog cannot
+            # be repaired, even when diagnostic scope preflight was disabled.
+            unavailable = any(path not in self.catalog.files
+                              for c in self.scope.criteria for path in c.required_paths)
+            feedback = None if unavailable else {
+                "validation_code": code,
+                "unresolved_criterion_ids": sorted(unresolved),
+                "missing_role_paths": sorted(missing_roles),
+                "unresolved_target_paths": sorted(unresolved_targets),
+            }
+            raise EvidenceError(code, message, repair_feedback=feedback)
         return report
 
     def __call__(self, content: str, observations) -> InvestigationReport:

@@ -60,7 +60,8 @@ class BudgetedInvestigationRuntime(AgentRuntime):
     """Investigation-specific scheduling; no behavioral change to legacy AgentRuntime."""
 
     def __init__(self, *, llm, dispatcher, config, final_validator, finalize_when, final_payload,
-                 final_system_prompt=None, exploration_output_tokens=2048, reasoning_effort=None):
+                 final_system_prompt=None, exploration_output_tokens=2048, reasoning_effort=None,
+                 repair_payload=None):
         super().__init__(llm=llm, dispatcher=dispatcher, config=config,
                          final_validator=final_validator)
         self.progress_policy = finalize_when
@@ -72,6 +73,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
         self.exploration_output_tokens = min(exploration_output_tokens, config.max_output_tokens)
         self.final_system_prompt = final_system_prompt
         self.reasoning_effort = reasoning_effort
+        self.repair_payload = repair_payload
 
     async def run(self, *, system_prompt: str, user_input: str) -> RuntimeResult:
         config = self.config
@@ -83,6 +85,9 @@ class BudgetedInvestigationRuntime(AgentRuntime):
         actions = Counter()
         observed_ratio = 0.0
         pending_final_reason = None
+        repair_used = False
+        repair_feedback = None
+        exploration_input = user_input
 
         def trace(event, **data):
             result.trace.append(RuntimeEvent(step=result.steps, event=event, data=data))
@@ -101,7 +106,9 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                     remaining = config.max_total_tokens - result.reported_tokens
                     # The projection is rebuilt from accepted observations, never
                     # from a model summary or unexecuted tool call.
-                    final_input = self.final_payload(tuple(result.observations))
+                    final_input = (self.repair_payload(tuple(result.observations), repair_feedback, final=True)
+                                   if repair_feedback is not None else
+                                   self.final_payload(tuple(result.observations)))
                     final_prompt = self.final_system_prompt or system_prompt
                     final_items = [{"role": "system", "content": final_prompt},
                                    {"role": "user", "content": final_input}]
@@ -149,7 +156,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                           max_output_tokens=output_limit, phase="finalization" if force_final else "exploration")
                     request = ChatRequest(
                         messages=[Message(role="system", content=final_prompt if force_final else system_prompt),
-                                  Message(role="user", content=final_input if force_final else user_input)],
+                                  Message(role="user", content=final_input if force_final else exploration_input)],
                         input_items=request_items, tools=request_schemas or None,
                         tool_choice="auto" if request_schemas else None,
                         max_output_tokens=output_limit, replay_reasoning=config.replay_reasoning,
@@ -210,9 +217,54 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                             result.candidate_output = response.content
                             trace("final_validation_failed", validation_code=getattr(exc, "code", "unknown_validation_error"),
                                   error_type=type(exc).__name__)
+                            feedback = getattr(exc, "repair_feedback", None)
+                            # Only a gate-certified, recoverable error may enter
+                            # this loop. Never replay the rejected model text.
+                            if feedback is not None and self.repair_payload is not None:
+                                remaining_after = config.max_total_tokens - result.reported_tokens
+                                refusal = None
+                                if force_final:
+                                    refusal = "forced_finalization"
+                                elif repair_used:
+                                    refusal = "repair_limit"
+                                elif not result.usage_complete:
+                                    refusal = "usage_incomplete"
+                                elif not schemas or step + 2 > config.max_steps:
+                                    refusal = "step_or_tool_availability"
+                                elif result.tool_calls >= config.max_tool_calls:
+                                    refusal = "tool_budget_exhausted"
+                                else:
+                                    new_input = self.repair_payload(tuple(result.observations), feedback)
+                                    new_items = [{"role": "system", "content": system_prompt},
+                                                 {"role": "user", "content": new_input}]
+                                    new_size = serialized_bytes(new_items, schemas)
+                                    new_est = estimated_input_tokens(new_size, observed_ratio)
+                                    repair_final_input = self.repair_payload(tuple(result.observations), feedback, final=True)
+                                    repair_final_size = serialized_bytes([
+                                        {"role": "system", "content": final_prompt},
+                                        {"role": "user", "content": repair_final_input}], [])
+                                    new_reserve = estimated_input_tokens(repair_final_size, observed_ratio) + config.max_output_tokens
+                                    if max(new_size, repair_final_size) > config.max_input_bytes:
+                                        refusal = "input_budget_exhausted"
+                                    elif remaining_after < new_est + self.exploration_output_tokens + new_reserve:
+                                        refusal = "token_budget_reserve"
+                                if refusal is None:
+                                    repair_used = True
+                                    repair_feedback = feedback
+                                    items = new_items
+                                    exploration_input = new_input
+                                    trace("evidence_repair_started", **feedback,
+                                          remaining_tokens=remaining_after,
+                                          used_tool_calls=result.tool_calls,
+                                          remaining_steps=config.max_steps - step)
+                                    continue
+                                trace("evidence_repair_skipped", reason=refusal,
+                                      validation_code=feedback["validation_code"])
                             return finish("blocked", "final_evidence_invalid")
                         canonical = validated.model_dump_json() if hasattr(validated, "model_dump_json") else response.content
                         result.candidate_output = None
+                        if repair_used:
+                            trace("evidence_repair_accepted")
                         return finish("completed", "model_finished", canonical)
                     if result.tool_calls + len(calls) > config.max_tool_calls:
                         # Never execute a partial batch; next request is independent

@@ -8,6 +8,9 @@ _FIELDS = {
     'final_validation_failed': ('validation_code', 'error_type'),
     'budget_preflight_blocked': ('remaining_tokens', 'estimated_input_tokens'),
     'exploration_draft_truncated': (),
+    'evidence_repair_started': ('validation_code', 'unresolved_criterion_ids', 'missing_role_paths', 'unresolved_target_paths', 'remaining_tokens', 'used_tool_calls', 'remaining_steps'),
+    'evidence_repair_skipped': ('reason', 'validation_code'),
+    'evidence_repair_accepted': (),
 }
 
 

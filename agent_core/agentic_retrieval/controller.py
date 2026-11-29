@@ -119,18 +119,35 @@ class AgenticRetrievalController:
             final["limitations_hint"] = "Only answer fixed criteria using supplied source; unresolved required evidence must remain unresolved."
             return json.dumps(final, ensure_ascii=False, separators=(",", ":"))
 
+        def repair_payload(observations, feedback, *, final=False):
+            # The gate supplies only checked IDs/paths, not model-generated
+            # instructions, queries or claims. Reuse the same accepted ledger.
+            data = json.loads(final_payload(observations))
+            data["repair_feedback"] = feedback
+            if final:
+                data["limitations_hint"] = ("Reassess the reported gaps using supplied evidence only. "
+                                            "Return a complete report for all original criteria; do not invent evidence.")
+            else:
+                data["phase"] = "evidence_repair"
+                data["retrieval_budget"] = payload["retrieval_budget"]
+                data["limitations_hint"] = ("Correct the reported gaps using authorized tools or existing evidence. "
+                                            "Return a complete report for all original criteria; do not invent evidence.")
+            return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
         runtime = BudgetedInvestigationRuntime(llm=self.llm, dispatcher=dispatcher, config=config,
                                                final_validator=gate,
                                                finalize_when=ProgressTracker(session) if enabled else None,
                                                final_payload=final_payload,
                                                final_system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, final=True),
                                                exploration_output_tokens=self.exploration_output_tokens,
-                                               reasoning_effort=self.reasoning_effort)
+                                               reasoning_effort=self.reasoning_effort,
+                                               repair_payload=repair_payload if enabled else None)
         result = await runtime.run(system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles),
                                    user_input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         report = None
-        validation_code = next((event.data.get("validation_code") for event in reversed(result.trace)
-                                if event.event == "final_validation_failed"), None)
+        validation_code = (None if result.status == "completed" else
+                           next((event.data.get("validation_code") for event in reversed(result.trace)
+                                 if event.event == "final_validation_failed"), None))
         try:
             ledger = EvidenceLedger.from_observations(backend.catalog, session.seeds, result.observations)
             evidence_paths = tuple(dict.fromkeys(window.path for window in ledger.windows))
