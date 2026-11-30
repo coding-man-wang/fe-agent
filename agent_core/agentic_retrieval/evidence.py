@@ -12,9 +12,11 @@ from .contracts import (Citation, CitationReference, Contract, InvestigationDraf
 
 
 class EvidenceError(ValueError):
-    def __init__(self, code: str, message: str, *, repair_feedback: dict | None = None):
+    def __init__(self, code: str, message: str, *, repair_feedback: dict | None = None,
+                 diagnostic_details: dict | None = None):
         self.code = code
         self.repair_feedback = repair_feedback
+        self.diagnostic_details = diagnostic_details
         super().__init__(message)
 
 
@@ -222,9 +224,17 @@ class CompletionGate:
             for citation in assessment.citations:
                 ledger.validate(citation)
             if any(c.path != path for c in assessment.citations):
-                raise EvidenceError("invalid_role_evidence", "role needs evidence from its own file")
+                raise EvidenceError("invalid_role_evidence", "role needs evidence from its own file",
+                                    diagnostic_details={"check": "own_file",
+                                        "path": path if path in self.catalog.files else None,
+                                        "criterion_ids": sorted(ids),
+                                        "citation_ids": [c.evidence_id for c in assessment.citations]})
             if not any(path in answer_paths[cid] for cid in ids):
-                raise EvidenceError("invalid_role_evidence", "role is not tied to a criterion answer")
+                raise EvidenceError("invalid_role_evidence", "role is not tied to a criterion answer",
+                                    diagnostic_details={"check": "answer_link",
+                                        "path": path if path in self.catalog.files else None,
+                                        "criterion_ids": sorted(ids),
+                                        "citation_ids": [c.evidence_id for c in assessment.citations]})
             if assessment.observed_role in {"candidate_target", "test"}:
                 if self.candidate_target_ceiling is not None and path not in self.candidate_target_ceiling:
                     raise EvidenceError("new_target_requires_approval", "new write-bearing role requires host approval")

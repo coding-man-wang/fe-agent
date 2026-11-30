@@ -10,7 +10,6 @@ import asyncio
 import json
 import re
 from collections import Counter
-from math import ceil
 from time import perf_counter
 from uuid import uuid4
 
@@ -20,6 +19,7 @@ from agent_core.runtime.engine import AgentRuntime
 from agent_core.runtime.model import RuntimeEvent, RuntimeResult
 from agent_core.runtime.protocol import function_output, replay_items
 from .context_budget import context_budget_attribution
+from .experiment_options import ExperimentOptions
 
 
 def serialized_bytes(items, schemas):
@@ -30,7 +30,7 @@ def serialized_bytes(items, schemas):
 def estimated_input_tokens(size: int, observed_ratio: float = 0.0) -> int:
     # Conservative starting heuristic, calibrated upward using actual input usage.
     # Not a tokenizer and not a billing limit; provider framing/caching can differ.
-    return ceil(size * max(0.30, observed_ratio * 1.12)) + 128
+    return ExperimentOptions().estimate(size, observed_ratio)
 
 
 def evidence_data(observation):
@@ -62,7 +62,8 @@ class BudgetedInvestigationRuntime(AgentRuntime):
 
     def __init__(self, *, llm, dispatcher, config, final_validator, finalize_when, final_payload,
                  final_system_prompt=None, exploration_output_tokens=2048, reasoning_effort=None,
-                 repair_payload=None):
+                 repair_payload=None, experiment_options: ExperimentOptions | None = None,
+                 history_payload=None):
         super().__init__(llm=llm, dispatcher=dispatcher, config=config,
                          final_validator=final_validator)
         self.progress_policy = finalize_when
@@ -75,6 +76,10 @@ class BudgetedInvestigationRuntime(AgentRuntime):
         self.final_system_prompt = final_system_prompt
         self.reasoning_effort = reasoning_effort
         self.repair_payload = repair_payload
+        self.experiment_options = experiment_options or ExperimentOptions()
+        self.history_payload = history_payload
+        if self.experiment_options.history_mode == "projected" and (history_payload is None or config.replay_reasoning):
+            raise ValueError("projected history requires a projection and no provider reasoning replay")
 
     async def run(self, *, system_prompt: str, user_input: str) -> RuntimeResult:
         config = self.config
@@ -115,8 +120,11 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                                    {"role": "user", "content": final_input}]
                     explore_size = serialized_bytes(items, schemas)
                     final_size = serialized_bytes(final_items, [])
-                    explore_est = estimated_input_tokens(explore_size, observed_ratio)
-                    final_est = estimated_input_tokens(final_size, observed_ratio)
+                    # A retry with missing usage must not relax the legacy floor.
+                    estimator = self.experiment_options if result.usage_complete else ExperimentOptions()
+                    min_explore_output = estimator.minimum_exploration_output(self.exploration_output_tokens)
+                    explore_est = estimator.estimate(explore_size, observed_ratio)
+                    final_est = estimator.estimate(final_size, observed_ratio)
                     reserve = final_est + config.max_output_tokens
                     progress_reason = self.progress_policy(tuple(result.observations)) if self.progress_policy else None
                     reason = pending_final_reason or progress_reason
@@ -127,7 +135,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                             reason = "tool_budget_exhausted"
                         elif explore_size > config.max_input_bytes:
                             reason = "input_budget_reserve"
-                        elif remaining < explore_est + self.exploration_output_tokens + reserve:
+                        elif remaining < explore_est + min_explore_output + reserve:
                             reason = "finalization_token_reserve"
                     force_final = bool(reason)
                     request_items = final_items if force_final else items
@@ -152,17 +160,26 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                     if force_final:
                         trace("finalization_started", reason=reason,
                               projected_input_bytes=size, history_input_bytes=explore_size)
+                    effort = (self.experiment_options.final_reasoning_effort or self.reasoning_effort
+                              if force_final else self.reasoning_effort)
                     trace("llm_started", input_bytes=size, estimated_input_tokens=input_est,
                           finalization_reserve_tokens=reserve, remaining_tokens=remaining,
                           max_output_tokens=output_limit, phase="finalization" if force_final else "exploration",
-                          context_budget=context_budget_attribution(request_items, request_schemas))
+                          context_budget=context_budget_attribution(request_items, request_schemas),
+                          reasoning_effort=effort, estimation_mode=self.experiment_options.estimation_mode,
+                          observed_token_byte_ratio=observed_ratio, effective_estimation_mode=estimator.estimation_mode,
+                          estimated_token_byte_ratio=estimator.input_ratio(observed_ratio), exploration_estimate=explore_est,
+                          exploration_output_reserve=self.exploration_output_tokens,
+                          minimum_exploration_output=min_explore_output,
+                          adaptive_exploration_output=self.experiment_options.adaptive_exploration_output,
+                          history_mode=self.experiment_options.history_mode)
                     request = ChatRequest(
                         messages=[Message(role="system", content=final_prompt if force_final else system_prompt),
                                   Message(role="user", content=final_input if force_final else exploration_input)],
                         input_items=request_items, tools=request_schemas or None,
                         tool_choice="auto" if request_schemas else None,
                         max_output_tokens=output_limit, replay_reasoning=config.replay_reasoning,
-                        reasoning_effort=self.reasoning_effort)
+                        reasoning_effort=effort)
 
                     async def call_model():
                         result.llm_attempts += 1
@@ -218,7 +235,9 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                         except ValueError as exc:
                             result.candidate_output = response.content
                             trace("final_validation_failed", validation_code=getattr(exc, "code", "unknown_validation_error"),
-                                  error_type=type(exc).__name__)
+                                  error_type=type(exc).__name__,
+                                  gate_details=getattr(exc, "diagnostic_details", None),
+                                  repair_feedback=getattr(exc, "repair_feedback", None))
                             feedback = getattr(exc, "repair_feedback", None)
                             # Only a gate-certified, recoverable error may enter
                             # this loop. Never replay the rejected model text.
@@ -240,15 +259,15 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                                     new_items = [{"role": "system", "content": system_prompt},
                                                  {"role": "user", "content": new_input}]
                                     new_size = serialized_bytes(new_items, schemas)
-                                    new_est = estimated_input_tokens(new_size, observed_ratio)
+                                    new_est = self.experiment_options.estimate(new_size, observed_ratio)
                                     repair_final_input = self.repair_payload(tuple(result.observations), feedback, final=True)
                                     repair_final_size = serialized_bytes([
                                         {"role": "system", "content": final_prompt},
                                         {"role": "user", "content": repair_final_input}], [])
-                                    new_reserve = estimated_input_tokens(repair_final_size, observed_ratio) + config.max_output_tokens
+                                    new_reserve = self.experiment_options.estimate(repair_final_size, observed_ratio) + config.max_output_tokens
                                     if max(new_size, repair_final_size) > config.max_input_bytes:
                                         refusal = "input_budget_exhausted"
-                                    elif remaining_after < new_est + self.exploration_output_tokens + new_reserve:
+                                    elif remaining_after < new_est + self.experiment_options.minimum_exploration_output(self.exploration_output_tokens) + new_reserve:
                                         refusal = "token_budget_reserve"
                                 if refusal is None:
                                     repair_used = True
@@ -317,9 +336,21 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                               tool=obs.tool_name, success=obs.success, error_code=obs.error_code,
                               duration_ms=obs.duration_ms)
                         items.append(function_output(obs.call_id, model_observation(obs)))
+                    if self.experiment_options.history_mode == "projected":
+                        projected_input = self.history_payload(tuple(result.observations), repair_feedback)
+                        projected_items = [{"role": "system", "content": system_prompt},
+                                           {"role": "user", "content": projected_input}]
+                        before = serialized_bytes(items, schemas)
+                        after = serialized_bytes(projected_items, schemas)
+                        applied = after < before
+                        trace("history_projection", before_bytes=before, after_bytes=after, applied=applied)
+                        if applied:
+                            items, exploration_input = projected_items, projected_input
                 return finish("blocked", "step_budget_exhausted")
         except TimeoutError:
             return finish("blocked", "run_timeout")
         except Exception as exc:
-            trace("runtime_error", error_type=type(exc).__name__)
+            status = getattr(exc, "status_code", None)
+            trace("runtime_error", error_type=type(exc).__name__,
+                  status_code=status if type(status) is int and 100 <= status <= 599 else None)
             return finish("failed", "runtime_error")

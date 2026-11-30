@@ -2,10 +2,12 @@
 import json
 
 _FIELDS = {
-    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase', 'context_budget'),
+    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase', 'context_budget', 'reasoning_effort', 'estimation_mode', 'observed_token_byte_ratio', 'effective_estimation_mode', 'estimated_token_byte_ratio', 'exploration_estimate', 'exploration_output_reserve', 'minimum_exploration_output', 'adaptive_exploration_output', 'history_mode'),
+    'runtime_error': ('error_type', 'status_code'),
+    'history_projection': ('before_bytes', 'after_bytes', 'applied'),
     'llm_completed': ('reported_tokens', 'prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'response_status', 'incomplete_reason', 'tool_call_count'),
     'finalization_started': ('reason', 'projected_input_bytes', 'history_input_bytes'),
-    'final_validation_failed': ('validation_code', 'error_type'),
+    'final_validation_failed': ('validation_code', 'error_type', 'gate_details', 'repair_feedback'),
     'budget_preflight_blocked': ('remaining_tokens', 'estimated_input_tokens'),
     'exploration_draft_truncated': (),
     'evidence_repair_started': ('validation_code', 'unresolved_criterion_ids', 'missing_role_paths', 'unresolved_target_paths', 'remaining_tokens', 'used_tool_calls', 'remaining_steps'),

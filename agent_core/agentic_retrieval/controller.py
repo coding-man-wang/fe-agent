@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field
 
 from agent_core.runtime.dispatcher import ToolDispatcher
 from .budget_runtime import BudgetedInvestigationRuntime
-from .context_projection import compact_schema, project_role_policy, project_task_context, projection_metrics
+from .experiment_options import ExperimentOptions
+from .context_projection import compact_schema, project_role_policy, project_task_context, projection_metrics, observation_metadata
 from agent_core.runtime.model import RuntimeConfig, RuntimeResult, RuntimeEvent
 
 from .contracts import InvestigationDraft, InvestigationReport, InvestigationScope, RunMode
@@ -72,7 +73,8 @@ Schema: {json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}
 class AgenticRetrievalController:
     def __init__(self, *, llm, runtime_config: RuntimeConfig | None = None,
                  exploration_output_tokens: int = 2048, reasoning_effort: str | None = None,
-                 context_mode: str = "legacy"):
+                 context_mode: str = "legacy", experiment_options: ExperimentOptions | None = None):
+        self.experiment_options = experiment_options or ExperimentOptions()
         if context_mode not in {"legacy", "compact"}:
             raise ValueError("invalid context mode")
         self.context_mode = context_mode
@@ -153,6 +155,22 @@ class AgenticRetrievalController:
                                             "Return a complete report for all original criteria; do not invent evidence.")
             return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
+        def history_payload(observations, feedback):
+            # An independent model request, not a truncated provider call chain.
+            # All accepted evidence IDs/lines are restored by the same ledger.
+            data = json.loads(repair_payload(observations, feedback) if feedback is not None
+                              else final_payload(observations))
+            data["phase"] = "evidence_repair" if feedback is not None else "exploration"
+            data["retrieval_budget"] = payload["retrieval_budget"]
+            data["admitted_paths"] = list(session.admitted)
+            data["tool_results"] = observation_metadata(observations)
+            data["retrieval_queries"] = [
+                {key: event[key] for key in ("criterion_id", "requested_strategy", "query", "source_path", "status", "routing_status") if key in event}
+                for event in session.retrieval_events]
+            if feedback is None:
+                data.pop("limitations_hint", None)
+            return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
         runtime = BudgetedInvestigationRuntime(llm=self.llm, dispatcher=dispatcher, config=config,
                                                final_validator=gate,
                                                finalize_when=ProgressTracker(session) if enabled else None,
@@ -160,7 +178,9 @@ class AgenticRetrievalController:
                                                final_system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, final=True, context_mode=self.context_mode),
                                                exploration_output_tokens=self.exploration_output_tokens,
                                                reasoning_effort=self.reasoning_effort,
-                                               repair_payload=repair_payload if enabled else None)
+                                               repair_payload=repair_payload if enabled else None,
+                                               experiment_options=self.experiment_options,
+                                               history_payload=history_payload)
         result = await runtime.run(system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, context_mode=self.context_mode),
                                    user_input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         report = None

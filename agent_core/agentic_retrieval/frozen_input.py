@@ -21,6 +21,7 @@ from .contracts import Contract, InvestigationScope, RetrievalBudget
 from .controller import AgenticRetrievalController, default_runtime_config
 from .diagnostics import runtime_diagnostics
 from .evidence import EvidenceError
+from .experiment_options import ExperimentOptions
 from .readiness import assert_artifact_ready
 from .retrieval import RetrievalBackend
 
@@ -107,7 +108,45 @@ def load_snapshot(path, *, repo):
     return FrozenInput.model_validate(envelope['payload']), envelope['sha256']
 
 
-async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1, context_mode='legacy'):
+def derive_snapshot(source, output, *, repo, policy, extra_files):
+    """Derive a new snapshot with only host-approved exact file additions.
+
+    Original policy must be independently supplied; never widen prefixes.
+    Preserve every other frozen input and verify both committed catalogs.
+    """
+    output = outside(output, repo)
+    if output.exists():
+        raise FileExistsError("derived snapshot already exists")
+    frozen, parent_digest = load_snapshot(source, repo=repo)
+    if policy != frozen.policy:
+        raise ValueError('explicit base policy must equal frozen policy')
+    if not extra_files or len(set(extra_files)) != len(extra_files) or any(policy.permits(p) for p in extra_files):
+        raise ValueError('provide unique new exact file authorizations')
+    assert_clean_revision(repo, frozen.revision)
+    old = CommittedCatalog.from_git(repo, policy, frozen.budget, revision=frozen.revision)
+    frozen.validate_catalog(old)
+    expanded = ReadPolicy(allowed_prefixes=policy.allowed_prefixes,
+                          allowed_paths=(*policy.allowed_paths, *extra_files))
+    new = CommittedCatalog.from_git(repo, expanded, frozen.budget, revision=frozen.revision)
+    if set(new.files) != set(old.files) | set(extra_files) or any(new.digest(p) != old.digest(p) for p in old.files):
+        raise ValueError('unexpected catalog change')
+    derived = FrozenInput.model_validate({**frozen.model_dump(mode='json'),
+        'policy': expanded.model_dump(mode='json'),
+        'catalog_digests': {p: new.digest(p) for p in new.files}})
+    derived.validate_catalog(new)
+    payload = derived.model_dump(mode='json')
+    envelope = {'payload': payload, 'sha256': comparison_digest(payload)}
+    if len(json.dumps(envelope, ensure_ascii=False, indent=2).encode('utf-8')) > MAX_SNAPSHOT_BYTES:
+        raise ValueError('snapshot too large')
+    assert_clean_revision(repo, frozen.revision)
+    write_new(output, envelope, repo=repo)
+    return {'parent_sha256': parent_digest, 'snapshot_sha256': envelope['sha256'], 'added_files': list(extra_files)}
+
+
+async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1, context_mode='legacy', experiment_options=None):
+    options = experiment_options or ExperimentOptions()
+    if options.history_mode == "projected" and frozen.config.replay_reasoning:
+        raise ValueError("projected history is incompatible with provider reasoning replay")
     if context_mode not in {'legacy', 'compact'}:
         raise ValueError('invalid context mode')
     if policy != frozen.policy:
@@ -131,7 +170,8 @@ async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1
                 backend = RetrievalBackend(catalog, root, frozen.budget, aliases=frozen.aliases)
                 await backend.prepare_semantic(None)
                 result = await AgenticRetrievalController(llm=llm, runtime_config=frozen.config,
-                    **({'context_mode': context_mode} if context_mode != 'legacy' else {})).run(
+                    **({'context_mode': context_mode} if context_mode != 'legacy' else {}),
+                    **({'experiment_options': options} if options != ExperimentOptions() else {})).run(
                     backend=backend, scope=frozen.scope, initial_paths=paths, seed_ranges=ranges,
                     mode='adaptive', model_context=frozen.model_context, role_policy=frozen.role_policy,
                     require_roles=True, candidate_target_ceiling=None)
@@ -147,6 +187,7 @@ async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1
             rows.append({'trial': trial, 'experiment_id': experiment_id, 'group': group,
                          'task_id': frozen.scope.task_id, 'revision': frozen.revision,
                          'context_mode': context_mode,
+                         'experiment_options': options.model_dump(mode='json'),
                          'comparison_digest': comparison_digest(frozen.model_dump(mode='json')),
                          'candidate_run_id': getattr(result.runtime, 'run_id', None),
                          'initial_paths': list(result.initial_paths), 'admitted_paths': list(result.admitted_paths),

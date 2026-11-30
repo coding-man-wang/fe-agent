@@ -74,6 +74,9 @@ def projection_metrics(*, original_context, projected_context, role_policy, sche
     after_policy = project_role_policy(role_policy) if compact else role_policy
     after_schema = compact_schema(schema) if compact else schema
     fields = ("task", "requirement", "technical_spec", "repository", "engineering_rules", "upstream_artifacts")
+    spec = original_context.get("technical_spec")
+    spec = spec if isinstance(spec, dict) else {}
+    spec_fields = ("summary", "solution_approach", "affected_modules", "reuse_plan", "data_flow", "technical_decisions", "open_questions")
     return {
         "code": "context_projection", "context_mode": mode,
         "role_policy_compacted": after_policy != role_policy,
@@ -82,8 +85,30 @@ def projection_metrics(*, original_context, projected_context, role_policy, sche
         "schema_value_bytes_before": size(schema), "schema_value_bytes_after": size(after_schema),
         "task_context_value_bytes_before": size(original_context),
         "task_context_value_bytes_after": size(projected_context),
+        "technical_spec_field_value_bytes": {key: size(spec[key]) for key in spec_fields if key in spec},
+        "technical_spec_other_field_value_bytes": sum(size(value) for key, value in spec.items() if key not in spec_fields),
         "task_field_value_bytes": {key: {
             "before": size(original_context[key]) if key in original_context else 0,
             "after": size(projected_context[key]) if key in projected_context else 0,
         } for key in fields},
     }
+
+
+def observation_metadata(observations):
+    """Keep tool outcomes/locators; source text is in the verified ledger.
+
+    Never mutate observations. Only remove the two known duplicate line fields
+    from registered source windows, not arbitrary nested result fields.
+    """
+    result = []
+    for observation in observations:
+        item = observation.model_dump(mode="json", exclude={"call_id", "duration_ms"}, exclude_none=True)
+        if observation.success and observation.evidence_id:
+            data = item.get("data")
+            if isinstance(data, dict) and observation.tool_name == "retrieve_evidence":
+                data = data.get("evidence")
+            if isinstance(data, dict) and observation.tool_name in {"retrieve_evidence", "read_file"}:
+                data.pop("lines", None)
+                data.pop("numbered_lines", None)
+        result.append(item)
+    return result
