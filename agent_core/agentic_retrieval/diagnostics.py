@@ -2,7 +2,7 @@
 import json
 
 _FIELDS = {
-    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase'),
+    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase', 'context_budget'),
     'llm_completed': ('reported_tokens', 'prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'response_status', 'incomplete_reason', 'tool_call_count'),
     'finalization_started': ('reason', 'projected_input_bytes', 'history_input_bytes'),
     'final_validation_failed': ('validation_code', 'error_type'),

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from agent_core.runtime.dispatcher import ToolDispatcher
 from .budget_runtime import BudgetedInvestigationRuntime
+from .context_projection import compact_schema, project_role_policy, project_task_context, projection_metrics
 from agent_core.runtime.model import RuntimeConfig, RuntimeResult, RuntimeEvent
 
 from .contracts import InvestigationDraft, InvestigationReport, InvestigationScope, RunMode
@@ -39,7 +40,15 @@ def default_runtime_config() -> RuntimeConfig:
                          compact_evidence=True, force_finalization=True)
 
 
-def build_prompt(*, role_policy: str = "", require_roles: bool = False, final: bool = False) -> str:
+def build_prompt(*, role_policy: str = "", require_roles: bool = False, final: bool = False, context_mode: str = "legacy") -> str:
+    schema = InvestigationDraft.model_json_schema()
+    projection_note = ""
+    if context_mode == "compact":
+        role_policy = project_role_policy(role_policy)
+        schema = compact_schema(schema)
+        projection_note = "task_context 中与 scope 完全相同的 task_id、objective、investigation_questions、non_goals、constraints 可能省略；以 scope 为准。"
+    if projection_note:
+        role_policy += "\n" + projection_note
     tool_rules = "禁止调用工具；只使用提供的证据。" if final else (
         "仅在必要证据不足时调用工具。retrieve_evidence 仅使用 criterion_id、query、strategy、source_path、read_if_unique；"
         "已知路径用 path，标识符用 symbol，import 用 dependency 并提供已准入 source_path。优先 read_if_unique=true；"
@@ -56,13 +65,17 @@ def build_prompt(*, role_policy: str = "", require_roles: bool = False, final: b
 角色判断：读取不代表写权限。{ '每个 answer 引用文件均需 observed_files 角色判断。' if require_roles else '独立调查可返回空 observed_files。'}
 角色须有自身文件引用、criterion_ids、rationale。candidate_target/test 不得超出非 null 的 candidate_target_ceiling；不要把检索相关性视为修改必要性。
 每个答案保持简洁，只引用必要行，不重复抄写源码；无法回答时简短说明缺口。
-Schema: {json.dumps(InvestigationDraft.model_json_schema(), ensure_ascii=False, separators=(",", ":"))}
+Schema: {json.dumps(schema, ensure_ascii=False, separators=(",", ":"))}
 """.strip()
 
 
 class AgenticRetrievalController:
     def __init__(self, *, llm, runtime_config: RuntimeConfig | None = None,
-                 exploration_output_tokens: int = 2048, reasoning_effort: str | None = None):
+                 exploration_output_tokens: int = 2048, reasoning_effort: str | None = None,
+                 context_mode: str = "legacy"):
+        if context_mode not in {"legacy", "compact"}:
+            raise ValueError("invalid context mode")
+        self.context_mode = context_mode
         self.llm = llm
         self.exploration_output_tokens = exploration_output_tokens
         self.reasoning_effort = reasoning_effort
@@ -110,6 +123,12 @@ class AgenticRetrievalController:
                    "semantic_available": backend.semantic is not None,
                    "candidate_target_ceiling": sorted(candidate_target_ceiling) if candidate_target_ceiling is not None else None,
                    "task_context": model_context or {}}
+        if self.context_mode == "compact":
+            payload["task_context"] = project_task_context(payload["task_context"], payload["scope"])
+        projection = projection_metrics(original_context=model_context or {},
+                                        projected_context=payload["task_context"],
+                                        role_policy=role_policy, schema=InvestigationDraft.model_json_schema(),
+                                        mode=self.context_mode)
         def final_payload(observations):
             ledger = EvidenceLedger.from_observations(backend.catalog, session.seeds, observations)
             # No provider tool-call replay in this request. Cite these same IDs.
@@ -138,11 +157,11 @@ class AgenticRetrievalController:
                                                final_validator=gate,
                                                finalize_when=ProgressTracker(session) if enabled else None,
                                                final_payload=final_payload,
-                                               final_system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, final=True),
+                                               final_system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, final=True, context_mode=self.context_mode),
                                                exploration_output_tokens=self.exploration_output_tokens,
                                                reasoning_effort=self.reasoning_effort,
                                                repair_payload=repair_payload if enabled else None)
-        result = await runtime.run(system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles),
+        result = await runtime.run(system_prompt=build_prompt(role_policy=role_policy, require_roles=require_roles, context_mode=self.context_mode),
                                    user_input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         report = None
         validation_code = (None if result.status == "completed" else
@@ -170,6 +189,6 @@ class AgenticRetrievalController:
                              evidence_paths=evidence_paths, seed_evidence=session.seeds,
                              report=report, validation_code=validation_code, runtime=result,
                              retrieval_events=session.retrieval_events,
-                             diagnostics=[*session.diagnostics,
+                             diagnostics=[projection, *session.diagnostics,
                                           *({"code": code} for code in backend.diagnostics)],
                              unique_evidence_chars=session.used_chars)

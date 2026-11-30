@@ -203,6 +203,18 @@ class AgenticInvestigationBuilder:
         initial_paths, seed_ranges = _source_ranges(bundle, catalog)
         model_context = _safe_model_context(self.baseline, bundle)
         role_policy = _role_policy(self.baseline)
+        # Opt-in capture of the unablated, sanitized candidate input, once per batch.
+        snapshot_dir = os.getenv("FE_AGENT_V16_FROZEN_DIR", "").strip()
+        if snapshot_dir and ablation_audit is not None and ablation_audit["group"] == "D0":
+            from .frozen_input import capture
+            if self.mode != "shadow" or self.ablation is None or self.embedding_provider is not None:
+                raise ValueError("frozen capture requires lexical-only shadow ablation")
+            snapshot_path = Path(snapshot_dir) / (ablation_audit["experiment_id"] + ".json")
+            digest = capture(path=snapshot_path, repo=self.root, catalog=catalog, scope=scope,
+                             initial_paths=initial_paths, seed_ranges=seed_ranges, model_context=model_context,
+                             role_policy=role_policy, policy=self.policy, budget=self.budget, config=self.config,
+                             aliases=self.aliases, llm=self.runtime_llm, plan=self.ablation)
+            ablation_audit.update(snapshot_path=str(snapshot_path.resolve()), snapshot_sha256=digest)
         if ablation_audit is not None:
             if self.mode != "shadow" or self.ablation is None:
                 raise ValueError("ablation is shadow-only")
@@ -348,6 +360,8 @@ def maybe_agentic_builder(*, baseline_builder, repository_root, expected_revisio
     """Default off; explicit host-only environment settings for fresh Harness runs."""
     mode = os.getenv("FE_AGENT_V16_MODE", "off").strip().lower()
     ablation = AblationPlan.from_env(os.environ, mode=mode)
+    if os.getenv("FE_AGENT_V16_FROZEN_DIR", "").strip() and (ablation is None or os.getenv("FE_AGENT_V16_ENABLE_SEMANTIC") == "1"):
+        raise ValueError("frozen capture requires lexical-only shadow ablation")
     if mode == "off":
         return baseline_builder
     if mode not in {"shadow", "active"}:

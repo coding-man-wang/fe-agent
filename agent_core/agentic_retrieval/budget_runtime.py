@@ -19,6 +19,7 @@ from agent_core.llm.model import ChatRequest, Message
 from agent_core.runtime.engine import AgentRuntime
 from agent_core.runtime.model import RuntimeEvent, RuntimeResult
 from agent_core.runtime.protocol import function_output, replay_items
+from .context_budget import context_budget_attribution
 
 
 def serialized_bytes(items, schemas):
@@ -153,7 +154,8 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                               projected_input_bytes=size, history_input_bytes=explore_size)
                     trace("llm_started", input_bytes=size, estimated_input_tokens=input_est,
                           finalization_reserve_tokens=reserve, remaining_tokens=remaining,
-                          max_output_tokens=output_limit, phase="finalization" if force_final else "exploration")
+                          max_output_tokens=output_limit, phase="finalization" if force_final else "exploration",
+                          context_budget=context_budget_attribution(request_items, request_schemas))
                     request = ChatRequest(
                         messages=[Message(role="system", content=final_prompt if force_final else system_prompt),
                                   Message(role="user", content=final_input if force_final else exploration_input)],
