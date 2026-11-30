@@ -1,8 +1,14 @@
 """Project only bounded runtime metadata, never provider history or source text."""
 import json
 
+from agent_core.runtime.read_feedback import ReadFailureCode
+
+_TOOL_ERRORS = frozenset({"tool_not_allowed", "arguments_too_large", "invalid_arguments",
+                          "tool_reported_failure", "tool_output_too_large", "tool_timeout",
+                          "tool_execution_failed", *(code.value for code in ReadFailureCode)})
+
 _FIELDS = {
-    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase', 'context_budget', 'reasoning_effort', 'estimation_mode', 'observed_token_byte_ratio', 'effective_estimation_mode', 'estimated_token_byte_ratio', 'exploration_estimate', 'exploration_output_reserve', 'minimum_exploration_output', 'adaptive_exploration_output', 'history_mode'),
+    'llm_started': ('input_bytes', 'estimated_input_tokens', 'finalization_reserve_tokens', 'remaining_tokens', 'max_output_tokens', 'phase', 'context_budget', 'reasoning_effort', 'estimation_mode', 'observed_token_byte_ratio', 'effective_estimation_mode', 'estimated_token_byte_ratio', 'exploration_estimate', 'exploration_output_reserve', 'minimum_exploration_output', 'adaptive_exploration_output', 'history_mode', 'finalization_output_reserve', 'finalization_output_ceiling', 'finalization_output_expanded'),
     'runtime_error': ('error_type', 'status_code'),
     'history_projection': ('before_bytes', 'after_bytes', 'applied'),
     'llm_completed': ('reported_tokens', 'prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'response_status', 'incomplete_reason', 'tool_call_count'),
@@ -21,7 +27,20 @@ def runtime_diagnostics(result):
     ids = {c['criterion_id'] for c in criteria}
     events = []
     for event in getattr(result.runtime, "trace", ()):
-        if event.event in _FIELDS:
+        if event.event == "tool_result":
+            # Export only bounded, host-defined values; never raw call IDs,
+            # arbitrary tool names, arguments, paths or tool output.
+            data = event.data
+            if type(data.get("success")) is not bool:
+                continue
+            tool = data.get("tool")
+            error = data.get("error_code")
+            events.append({"step": event.step, "event": "tool_result", "data": {
+                "tool": tool if isinstance(tool, str) and tool in {"read_file", "retrieve_evidence"} else "unknown",
+                "success": data["success"],
+                "error_code": error if error is None or isinstance(error, str) and error in _TOOL_ERRORS else "other",
+            }})
+        elif event.event in _FIELDS:
             events.append({'step': event.step, 'event': event.event,
                            'data': {k: event.data[k] for k in _FIELDS[event.event] if k in event.data}})
     states = []

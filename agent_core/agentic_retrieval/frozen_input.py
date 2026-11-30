@@ -23,6 +23,7 @@ from .diagnostics import runtime_diagnostics
 from .evidence import EvidenceError
 from .experiment_options import ExperimentOptions
 from .readiness import assert_artifact_ready
+from .role_coverage import role_coverage
 from .retrieval import RetrievalBackend
 
 MAX_SNAPSHOT_BYTES = 2_000_000
@@ -143,8 +144,9 @@ def derive_snapshot(source, output, *, repo, policy, extra_files):
     return {'parent_sha256': parent_digest, 'snapshot_sha256': envelope['sha256'], 'added_files': list(extra_files)}
 
 
-async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1, context_mode='legacy', experiment_options=None):
+async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1, context_mode='legacy', experiment_options=None, include_role_rationale=False):
     options = experiment_options or ExperimentOptions()
+    options.finalization_limit(frozen.config.max_output_tokens, usage_complete=True)
     if options.history_mode == "projected" and frozen.config.replay_reasoning:
         raise ValueError("projected history is incompatible with provider reasoning replay")
     if context_mode not in {'legacy', 'compact'}:
@@ -199,6 +201,7 @@ async def replay(frozen, *, repo, policy, llm, groups=('D0','D1','D2'), trials=1
                          'tool_calls': result.runtime.tool_calls, 'elapsed_ms': round((perf_counter()-started)*1000,2),
                          'criteria_total': len(frozen.scope.criteria), 'criteria_resolved': len(report.answers) if ready else 0,
                          'roles': {x.relative_path:x.observed_role for x in report.observed_files} if ready else None,
+                         'role_coverage': role_coverage(report, result.evidence_paths, include_rationale=include_role_rationale),
                          'selected_paths': list(paths), 'removed_paths': list(removed),
                          **recovery_metrics(removed, result, artifact_ready=ready),
                          'runtime_diagnostics': runtime_diagnostics(result), 'retrieval_events': result.retrieval_events,

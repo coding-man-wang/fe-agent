@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from agent_core.agent.model import ToolCall
 from agent_core.tools.registry import ToolRegistry
 from .model import Observation, RuntimeConfig
+from .read_feedback import ReadFailure
 
 
 class ToolDispatcher:
@@ -156,6 +157,15 @@ class ToolDispatcher:
                 try:
                     async with asyncio.timeout(self.config.tool_timeout_seconds):
                         data = await tool.execute(args.model_dump(mode="json"))
+                    # Explicit host-defined read failures are not source evidence.
+                    # Keep the legacy generic-dict failure behavior for all tools.
+                    if isinstance(data, ReadFailure):
+                        if call.name != "read_file":
+                            return result(False, error="tool_reported_failure")
+                        observation = result(False, data=data.payload(), error=data.code.value)
+                        if len(observation.output().encode("utf-8")) > self.config.max_tool_output_bytes:
+                            return result(False, error="tool_output_too_large")
+                        return observation
                     if isinstance(data, dict) and data.get("success") is False:
                         return result(False, error="tool_reported_failure")
                     # Serialize now: invalid or huge output must not enter context.

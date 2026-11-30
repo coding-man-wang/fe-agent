@@ -1,6 +1,7 @@
 """Explicit replay-only experimental controls; default preserves scheduling."""
 from math import ceil
 from typing import Literal
+from pydantic import Field
 from .contracts import Contract
 
 
@@ -10,6 +11,15 @@ class ExperimentOptions(Contract):
 
     adaptive_exploration_output: bool = False
     history_mode: Literal['legacy', 'projected'] = 'legacy'
+    # Explicit host opt-in. The frozen RuntimeConfig remains the reserve.
+    finalization_output_ceiling: int | None = Field(default=None, ge=16, le=12288, strict=True)
+
+    def finalization_limit(self, reserve: int, *, usage_complete: bool) -> int:
+        if self.finalization_output_ceiling is None or not usage_complete:
+            return reserve
+        if self.finalization_output_ceiling < reserve:
+            raise ValueError('finalization ceiling cannot be below frozen reserve')
+        return self.finalization_output_ceiling
 
     def minimum_exploration_output(self, limit: int) -> int:
         # Opt-in: don't force finalization merely because the full exploration

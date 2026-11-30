@@ -77,6 +77,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
         self.reasoning_effort = reasoning_effort
         self.repair_payload = repair_payload
         self.experiment_options = experiment_options or ExperimentOptions()
+        self.experiment_options.finalization_limit(config.max_output_tokens, usage_complete=True)
         self.history_payload = history_payload
         if self.experiment_options.history_mode == "projected" and (history_payload is None or config.replay_reasoning):
             raise ValueError("projected history requires a projection and no provider reasoning replay")
@@ -148,7 +149,9 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                         trace("budget_preflight_blocked", remaining_tokens=remaining,
                               estimated_input_tokens=input_est)
                         return finish("blocked", "token_budget_exhausted")
-                    phase_limit = config.max_output_tokens if force_final else self.exploration_output_tokens
+                    final_limit = self.experiment_options.finalization_limit(
+                        config.max_output_tokens, usage_complete=result.usage_complete)
+                    phase_limit = final_limit if force_final else self.exploration_output_tokens
                     output_limit = min(phase_limit, remaining - input_est)
                     if not force_final:
                         # Preserve the estimated final report budget rather than
@@ -156,6 +159,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                         output_limit = min(output_limit, remaining - input_est - reserve)
                         if output_limit < 16:
                             return finish("blocked", "token_budget_exhausted")
+                    expanded_final = force_final and output_limit > config.max_output_tokens
                     result.steps = step
                     if force_final:
                         trace("finalization_started", reason=reason,
@@ -172,7 +176,10 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                           exploration_output_reserve=self.exploration_output_tokens,
                           minimum_exploration_output=min_explore_output,
                           adaptive_exploration_output=self.experiment_options.adaptive_exploration_output,
-                          history_mode=self.experiment_options.history_mode)
+                          history_mode=self.experiment_options.history_mode,
+                          finalization_output_reserve=config.max_output_tokens,
+                          finalization_output_ceiling=final_limit,
+                          finalization_output_expanded=expanded_final)
                     request = ChatRequest(
                         messages=[Message(role="system", content=final_prompt if force_final else system_prompt),
                                   Message(role="user", content=final_input if force_final else exploration_input)],
@@ -183,14 +190,21 @@ class BudgetedInvestigationRuntime(AgentRuntime):
 
                     async def call_model():
                         result.llm_attempts += 1
-                        return await self.llm.chat(request)
+                        try:
+                            return await self.llm.chat(request)
+                        except (Exception, asyncio.CancelledError):
+                            if expanded_final:
+                                result.usage_complete = False
+                            raise
 
                     def on_retry(number, delay, error):
                         result.usage_complete = False
                         trace("llm_retry", number=number, delay=delay, error_type=type(error).__name__)
 
                     response = await retry_async(call_model, RetryPolicy(
-                        max_retries=config.max_llm_retries, initial_delay=0.25, max_delay=1.0), on_retry)
+                        # An expanded request may already have consumed its budget if it fails.
+                        max_retries=0 if expanded_final else config.max_llm_retries,
+                        initial_delay=0.25, max_delay=1.0), on_retry)
                     usage = response.total_tokens
                     if usage is None and response.prompt_tokens is not None and response.completion_tokens is not None:
                         usage = response.prompt_tokens + response.completion_tokens
@@ -206,7 +220,7 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                           response_status=response.response_status,
                           incomplete_reason=getattr(response, "incomplete_reason", None),
                           tool_call_count=len(response.tool_calls))
-                    if usage is None and config.require_reported_usage:
+                    if usage is None and (config.require_reported_usage or expanded_final):
                         return finish("blocked", "token_usage_unavailable")
                     if result.reported_tokens > config.max_total_tokens:
                         result.candidate_output = response.content or None

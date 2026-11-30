@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from pydantic import Field, model_validator
 
 from agent_core.runtime.model import Observation, RuntimeConfig
+from agent_core.runtime.read_feedback import ReadFailure, ReadFailureCode
 from agent_core.tools.base import Tool
 from agent_core.tools.registry import ToolRegistry
 
@@ -216,18 +217,31 @@ class RetrievalSession:
             del self.delivered[saved_count:]
         return output
 
+    def _read_failure(self, code, *, path=None, line_count=None):
+        # Keep the direct session/auto-read dictionary contract. The tool
+        # adapter turns only these host-generated failures into typed results.
+        failure = ReadFailure(code, path=path, line_count=line_count)
+        self.diagnostics.append({"code": code.value})
+        return {"success": False, "error_code": code.value, **failure.payload()}
+
     def read(self, args: ReadWindowArgs):
         path = args.path
-        if path not in self.admitted or path not in self.catalog.files:
-            self.diagnostics.append({"code": "read_not_admitted"})
-            return {"success": False}
+        if not safe_path(path):
+            return self._read_failure(ReadFailureCode.UNSAFE_PATH)
+        if path not in self.catalog.files:
+            return self._read_failure(ReadFailureCode.OUTSIDE_CATALOG)
+        if path not in self.admitted:
+            if len(self.admitted) >= self.budget.max_files:
+                return self._read_failure(ReadFailureCode.ADMISSION_EXHAUSTED)
+            if self.used_chars >= self.budget.max_evidence_chars:
+                return self._read_failure(ReadFailureCode.EVIDENCE_EXHAUSTED)
+            return self._read_failure(ReadFailureCode.NOT_ADMITTED, path=path)
         lines = self.catalog.files[path].splitlines()
         start = args.start_line
         requested_end = args.end_line or (start + self.budget.max_window_lines - 1)
         end = min(requested_end, start + self.budget.max_window_lines - 1, len(lines))
         if start > end:
-            self.diagnostics.append({"code": "read_range_empty"})
-            return {"success": False}
+            return self._read_failure(ReadFailureCode.EMPTY_RANGE, line_count=len(lines))
         existing = [window for window in (*self.seeds, *self.delivered)
                     if window.path == path and window.start_line <= end and window.end_line >= start]
         references = [window.evidence_id for window in existing]
@@ -266,8 +280,7 @@ class RetrievalSession:
             added_chars += increment
             result = data
         if result is None:
-            self.diagnostics.append({"code": "evidence_or_output_budget_exhausted"})
-            return {"success": False}
+            return self._read_failure(ReadFailureCode.EVIDENCE_EXHAUSTED)
         self.coverage.update((path, i) for i in range(start, result["end_line"] + 1))
         self.used_chars += added_chars
         self.delivered.append(EvidenceWindow.from_catalog(self.catalog, evidence_id, path,
@@ -304,7 +317,9 @@ class ReadEvidenceTool(Tool):
     description = (
         "Read exact numbered committed lines from an admitted candidate. Omit end_line for a bounded window; "
         "maximum 100 lines, actual end_line may be shorter because of budget. Use returned evidence_id for citations. "
-        "Do not reread covered lines. A locator alone is not evidence."
+        "Do not reread covered lines. A locator alone is not evidence. "
+        "For a new file use retrieve_evidence first, even if you know its path. "
+        "On read_not_admitted follow the recovery hint using a real relevant criterion_id."
     )
     args_schema = ReadWindowArgs
 
@@ -312,7 +327,11 @@ class ReadEvidenceTool(Tool):
         self.session = session
 
     async def execute(self, arguments):
-        return self.session.read(self.args_schema.model_validate(arguments, strict=True))
+        data = self.session.read(self.args_schema.model_validate(arguments, strict=True))
+        if data.get("success") is False:
+            return ReadFailure(ReadFailureCode(data["error_code"]),
+                               path=data.get("path"), line_count=data.get("file_line_count"))
+        return data
 
 
 def tool_registry(session: RetrievalSession, *, enabled: bool):
