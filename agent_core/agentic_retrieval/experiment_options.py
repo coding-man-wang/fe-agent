@@ -9,6 +9,7 @@ class ExperimentOptions(Contract):
     final_reasoning_effort: Literal['low', 'medium', 'high'] | None = None
     estimation_mode: Literal['legacy', 'calibrated'] = 'legacy'
 
+    contract_repair: bool = Field(default=False, strict=True)
     adaptive_exploration_output: bool = False
     history_mode: Literal['legacy', 'projected'] = 'legacy'
     # Explicit host opt-in. The frozen RuntimeConfig remains the reserve.

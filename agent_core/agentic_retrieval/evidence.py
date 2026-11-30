@@ -11,12 +11,19 @@ from .contracts import (Citation, CitationReference, Contract, InvestigationDraf
                         InvestigationReport, InvestigationScope)
 
 
+from .relationship_contract import ContractRepairPlan, analyze_relationship
+
+
 class EvidenceError(ValueError):
     def __init__(self, code: str, message: str, *, repair_feedback: dict | None = None,
-                 diagnostic_details: dict | None = None):
+                 diagnostic_details: dict | None = None,
+                 contract_repair_plan: ContractRepairPlan | None = None,
+                 relationship_diagnostics: list | None = None):
         self.code = code
         self.repair_feedback = repair_feedback
         self.diagnostic_details = diagnostic_details
+        self.contract_repair_plan = contract_repair_plan
+        self.relationship_diagnostics = relationship_diagnostics
         super().__init__(message)
 
 
@@ -213,6 +220,7 @@ class CompletionGate:
                 raise EvidenceError("required_evidence_missing", "criterion lacks required path evidence")
         role_paths = set()
         unresolved_targets = set()
+        relationship_failures = []
         for assessment in report.observed_files:
             path = assessment.relative_path
             if path in role_paths:
@@ -229,12 +237,9 @@ class CompletionGate:
                                         "path": path if path in self.catalog.files else None,
                                         "criterion_ids": sorted(ids),
                                         "citation_ids": [c.evidence_id for c in assessment.citations]})
-            if not any(path in answer_paths[cid] for cid in ids):
-                raise EvidenceError("invalid_role_evidence", "role is not tied to a criterion answer",
-                                    diagnostic_details={"check": "answer_link",
-                                        "path": path if path in self.catalog.files else None,
-                                        "criterion_ids": sorted(ids),
-                                        "citation_ids": [c.evidence_id for c in assessment.citations]})
+            relationship = analyze_relationship(assessment, answer_paths)
+            if not relationship["supported_criterion_ids"]:
+                relationship_failures.append(relationship)
             if assessment.observed_role in {"candidate_target", "test"}:
                 if self.candidate_target_ceiling is not None and path not in self.candidate_target_ceiling:
                     raise EvidenceError("new_target_requires_approval", "new write-bearing role requires host approval")
@@ -242,6 +247,20 @@ class CompletionGate:
                     unresolved_targets.add(path)
         missing_roles = (set().union(*answer_paths.values()) - role_paths
                          if self.require_roles else set())
+        if relationship_failures:
+            first = relationship_failures[0]
+            # Preserve existing fail-closed semantics and legacy diagnostic shape.
+            # Only a fully hard-checked report with no other gaps is repairable.
+            plan = None
+            if not (unresolved_targets or unresolved or missing_roles):
+                plan = ContractRepairPlan(self.scope, report,
+                                          tuple(r["path"] for r in relationship_failures))
+            raise EvidenceError("invalid_role_evidence", "role is not tied to a criterion answer",
+                                diagnostic_details={"check": "answer_link", "path": first["path"],
+                                    "criterion_ids": first["claimed_criterion_ids"],
+                                    "citation_ids": first["citation_ids"]},
+                                relationship_diagnostics=relationship_failures,
+                                contract_repair_plan=plan)
         # Defer recoverable failures until ALL citations, identities and roles
         # have passed their hard checks. A bad later role must never be masked
         # by an earlier unresolved target.

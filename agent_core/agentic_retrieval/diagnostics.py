@@ -19,6 +19,12 @@ _FIELDS = {
     'evidence_repair_started': ('validation_code', 'unresolved_criterion_ids', 'missing_role_paths', 'unresolved_target_paths', 'remaining_tokens', 'used_tool_calls', 'remaining_steps'),
     'evidence_repair_skipped': ('reason', 'validation_code'),
     'evidence_repair_accepted': (),
+    'unvalidated_role_diagnostics': ('relationships',),
+    'contract_repair_skipped': ('reason',),
+    'contract_repair_started': ('remaining_tokens', 'estimated_input_tokens', 'max_output_tokens', 'input_bytes'),
+    'contract_repair_completed': ('reported_tokens', 'prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'response_status', 'incomplete_reason', 'tool_call_count'),
+    'contract_repair_rejected': ('reason', 'validation_code'),
+    'contract_repair_accepted': (),
 }
 
 

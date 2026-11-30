@@ -23,6 +23,7 @@ async def main():
     parser.add_argument('--adaptive-exploration-output', action='store_true')
     parser.add_argument('--history-mode', choices=['legacy', 'projected'], default='legacy')
     parser.add_argument('--finalization-output-ceiling', type=int, help='explicit final-only output ceiling; frozen reserve unchanged')
+    parser.add_argument('--contract-repair', action='store_true', help='allow one tool-free bounded answer-link repair')
     parser.add_argument('--include-role-rationale', action='store_true', help='include model-generated rationale in local report (may be sensitive)')
     parser.add_argument('--derive-add-file', action='append', default=[], help='derive snapshot only; no model calls')
     parser.add_argument('--trials', type=int, default=1)
@@ -32,13 +33,13 @@ async def main():
         parser.error('output already exists')
     policy = ReadPolicy(allowed_prefixes=tuple(args.allow_prefix), allowed_paths=tuple(args.allow_file))
     if args.derive_add_file:
-        if args.group or args.trials != 1 or args.context_mode != 'legacy' or args.final_reasoning_effort or args.estimation_mode != 'legacy' or args.adaptive_exploration_output or args.history_mode != 'legacy' or args.finalization_output_ceiling is not None or args.include_role_rationale:
+        if args.group or args.trials != 1 or args.context_mode != 'legacy' or args.final_reasoning_effort or args.estimation_mode != 'legacy' or args.adaptive_exploration_output or args.history_mode != 'legacy' or args.finalization_output_ceiling is not None or args.include_role_rationale or args.contract_repair:
             parser.error('derivation cannot be combined with replay options')
         print(derive_snapshot(args.snapshot, output, repo=args.repo, policy=policy, extra_files=tuple(args.derive_add_file)))
         return 0
     options = ExperimentOptions(final_reasoning_effort=args.final_reasoning_effort, estimation_mode=args.estimation_mode,
                                 adaptive_exploration_output=args.adaptive_exploration_output, history_mode=args.history_mode,
-                                finalization_output_ceiling=args.finalization_output_ceiling)
+                                finalization_output_ceiling=args.finalization_output_ceiling, contract_repair=args.contract_repair)
     frozen, digest = load_snapshot(args.snapshot, repo=args.repo)
     options.finalization_limit(frozen.config.max_output_tokens, usage_complete=True)
     from dotenv import load_dotenv

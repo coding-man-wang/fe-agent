@@ -20,6 +20,7 @@ from agent_core.runtime.model import RuntimeEvent, RuntimeResult
 from agent_core.runtime.protocol import function_output, replay_items
 from .context_budget import context_budget_attribution
 from .experiment_options import ExperimentOptions
+from .relationship_contract import ContractRepairPlan, REPAIR_SYSTEM_PROMPT
 
 
 def serialized_bytes(items, schemas):
@@ -252,6 +253,78 @@ class BudgetedInvestigationRuntime(AgentRuntime):
                                   error_type=type(exc).__name__,
                                   gate_details=getattr(exc, "diagnostic_details", None),
                                   repair_feedback=getattr(exc, "repair_feedback", None))
+                            relationships = getattr(exc, "relationship_diagnostics", None)
+                            if relationships:
+                                trace("unvalidated_role_diagnostics", relationships=relationships)
+                            plan = getattr(exc, "contract_repair_plan", None)
+                            if self.experiment_options.contract_repair and isinstance(plan, ContractRepairPlan):
+                                remaining_after = config.max_total_tokens - result.reported_tokens
+                                refusal = None
+                                if not result.usage_complete:
+                                    refusal = "usage_incomplete"
+                                elif step >= config.max_steps:
+                                    refusal = "step_budget_exhausted"
+                                elif repair_used:
+                                    refusal = "prior_evidence_repair"
+                                else:
+                                    patch_input = plan.payload()
+                                    patch_items = [{"role": "system", "content": REPAIR_SYSTEM_PROMPT},
+                                                   {"role": "user", "content": patch_input}]
+                                    patch_size = serialized_bytes(patch_items, [])
+                                    patch_est = self.experiment_options.estimate(patch_size, observed_ratio)
+                                    patch_limit = min(2048, config.max_output_tokens, remaining_after - patch_est)
+                                    if patch_size > config.max_input_bytes:
+                                        refusal = "input_budget_exhausted"
+                                    elif patch_limit < 512:
+                                        refusal = "token_budget_exhausted"
+                                if refusal is not None:
+                                    trace("contract_repair_skipped", reason=refusal)
+                                    return finish("blocked", "final_evidence_invalid")
+                                # No tool calls, no provider replay, no retries; same outer timeout.
+                                result.steps = step + 1
+                                trace("contract_repair_started", remaining_tokens=remaining_after,
+                                      estimated_input_tokens=patch_est, max_output_tokens=patch_limit,
+                                      input_bytes=patch_size)
+                                request = ChatRequest(messages=[Message(**m) for m in patch_items],
+                                                      input_items=patch_items, max_output_tokens=patch_limit,
+                                                      reasoning_effort=self.experiment_options.final_reasoning_effort or self.reasoning_effort)
+                                result.llm_attempts += 1
+                                try:
+                                    patch_response = await self.llm.chat(request)
+                                except (Exception, asyncio.CancelledError):
+                                    result.usage_complete = False
+                                    raise
+                                patch_usage = patch_response.total_tokens
+                                if patch_usage is None and patch_response.prompt_tokens is not None and patch_response.completion_tokens is not None:
+                                    patch_usage = patch_response.prompt_tokens + patch_response.completion_tokens
+                                if patch_usage is None:
+                                    result.usage_complete = False
+                                else:
+                                    result.reported_tokens += patch_usage
+                                trace("contract_repair_completed", reported_tokens=patch_usage,
+                                      prompt_tokens=patch_response.prompt_tokens,
+                                      completion_tokens=patch_response.completion_tokens,
+                                      reasoning_tokens=patch_response.reasoning_tokens,
+                                      response_status=patch_response.response_status,
+                                      incomplete_reason=patch_response.incomplete_reason,
+                                      tool_call_count=len(patch_response.tool_calls))
+                                if patch_usage is None:
+                                    return finish("blocked", "token_usage_unavailable")
+                                if result.reported_tokens > config.max_total_tokens:
+                                    return finish("blocked", "token_budget_exhausted")
+                                if patch_response.response_status not in (None, "completed") or patch_response.tool_calls:
+                                    trace("contract_repair_rejected", reason="incomplete_or_tool_response")
+                                    return finish("blocked", "final_evidence_invalid")
+                                try:
+                                    merged = plan.merge(patch_response.content)
+                                    repaired = self.final_validator(merged, result.observations)
+                                except ValueError as repair_exc:
+                                    trace("contract_repair_rejected", reason="validation_failed",
+                                          validation_code=getattr(repair_exc, "code", "invalid_relationship_patch"))
+                                    return finish("blocked", "final_evidence_invalid")
+                                result.candidate_output = None
+                                trace("contract_repair_accepted")
+                                return finish("completed", "model_finished", repaired.model_dump_json())
                             feedback = getattr(exc, "repair_feedback", None)
                             # Only a gate-certified, recoverable error may enter
                             # this loop. Never replay the rejected model text.
