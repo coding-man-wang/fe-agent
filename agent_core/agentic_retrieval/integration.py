@@ -23,7 +23,10 @@ from .catalog import CommittedCatalog, ReadPolicy, assert_clean_revision
 from .contracts import InvestigationReport, InvestigationScope, RetrievalBudget
 from .controller import AgenticRetrievalController, default_runtime_config
 from .runtime_profile import RuntimeProfile
-from .evidence import EvidenceError
+from .shadow_surface import ShadowSurface, input_identity
+from .necessity import NecessityPolicy, run_experiment
+from .evidence import EvidenceError, CompletionGate
+from .closure import (options_for, required_for, review_investigation, review_test_surface, guarded_surface)
 from .retrieval import RetrievalBackend
 from .diagnostics import runtime_diagnostics
 from .readiness import assert_artifact_ready, role_comparison
@@ -164,7 +167,8 @@ class AgenticInvestigationBuilder:
                  runtime_llm=None, embedding_provider=None,
                  approved_target_candidates: tuple[str, ...] = (), aliases=None,
                  ablation: AblationPlan | None = None, artifact_pair: bool = False,
-                 runtime_profile: RuntimeProfile | None = None):
+                 runtime_profile: RuntimeProfile | None = None, shadow_surface: bool = False,
+                 necessity: NecessityPolicy | None = None):
         if mode not in {"shadow", "active"}:
             raise ValueError("invalid integration mode")
         if any(not read_policy.permits(path) for path in approved_target_candidates):
@@ -173,6 +177,14 @@ class AgenticInvestigationBuilder:
             raise ValueError("ablation is shadow-only")
         if type(artifact_pair) is not bool or (artifact_pair and mode != "shadow"):
             raise ValueError("artifact pair comparison is shadow-only")
+        if type(shadow_surface) is not bool or (shadow_surface and (mode != "shadow" or not artifact_pair or ablation is not None)):
+            raise ValueError("surface shadow requires artifact pair, shadow mode and no ablation")
+        self.necessity = necessity or NecessityPolicy()
+        self.necessity.validate_mode(mode=mode, artifact_pair=artifact_pair,
+            shadow_surface=shadow_surface, ablation=ablation,
+            frozen=bool(os.getenv("FE_AGENT_V16_FROZEN_DIR", "").strip()),
+            semantic=embedding_provider is not None)
+        self._surface_shadow = ShadowSurface(expected_revision) if shadow_surface else None
         self.artifact_pair = artifact_pair
         self.ablation = ablation
         self.baseline = baseline_builder
@@ -260,33 +272,101 @@ class AgenticInvestigationBuilder:
             ceiling = frozenset(path for path in initial_paths if path in catalog.files) | self.approved_target_candidates
         else:
             ceiling = None
-        with catalog.mirror() as root:
-            backend = RetrievalBackend(catalog, root, self.budget, aliases=self.aliases)
-            await backend.prepare_semantic(self.embedding_provider)
-            result = await AgenticRetrievalController(llm=self.runtime_llm, runtime_config=self.config,
-                                                         **self._get_runtime_profile().controller_kwargs()).run(
-                backend=backend, scope=scope, initial_paths=initial_paths, seed_ranges=seed_ranges,
-                mode="adaptive", model_context=model_context,
-                role_policy=role_policy, require_roles=True,
-                candidate_target_ceiling=ceiling)
-        assert_clean_revision(self.root, self.revision)
+        async def run_variant(policy_text, context):
+            # Fresh mirror/backend/session and isolated input objects for each arm.
+            from copy import deepcopy
+            with catalog.mirror() as root:
+                backend = RetrievalBackend(catalog, root, self.budget, aliases=self.aliases)
+                await backend.prepare_semantic(self.embedding_provider)
+                return await AgenticRetrievalController(llm=self.runtime_llm, runtime_config=self.config,
+                    **self._get_runtime_profile().controller_kwargs()).run(
+                    backend=backend, scope=scope.model_copy(deep=True),
+                    initial_paths=initial_paths, seed_ranges=deepcopy(seed_ranges),
+                    mode="adaptive", model_context=deepcopy(context), role_policy=policy_text,
+                    require_roles=True, candidate_target_ceiling=ceiling)
+
+        def accept_report(result):
+            if result.report is not None and result.runtime.status == "completed":
+                try:
+                    return assert_artifact_ready(result, scope=scope, catalog=catalog, ceiling=ceiling)
+                except EvidenceError as exc:
+                    result.diagnostics.append({"code": "artifact_readiness_blocked", "validation_code": exc.code})
+            return None
+
+        necessity = getattr(self, "necessity", NecessityPolicy())
+        closure = os.getenv("FE_AGENT_V16_CLOSURE", "0") == "1"
+        if closure:
+            # Only accepted factual reports can be reviewed. One retrieval run,
+            # then one bounded review with unchanged evidence and criteria.
+            if necessity.mode != "1" or self.mode != "shadow" or not self.artifact_pair or self._surface_shadow is None or self.ablation is not None or snapshot_dir or self.embedding_provider is not None:
+                raise ValueError("v1.6.5 requires lexical shadow + necessity=1 + artifact/surface pair")
+            required = required_for(scope, catalog)
+            if any(path not in catalog.files for ps in required.values() for path in ps):
+                raise EvidenceError("required_evidence_unavailable", "host-required path absent from committed read catalog")
+            if required:
+                if self._get_runtime_profile().context_mode == "compact":
+                    from .context_projection import project_role_policy
+                    role_policy = project_role_policy(role_policy)
+                model_context["host_required_evidence"] = required
+                role_policy += "\nHost-required evidence: each listed criterion answer must cite all its listed paths; retrieve missing paths via authorized tools, never invent evidence."
+            result = await run_variant(role_policy, model_context)
+            assert_clean_revision(self.root, self.revision)
+            original = accept_report(result)
+            gate = CompletionGate(scope, catalog, result.seed_evidence, require_roles=True, candidate_target_ceiling=ceiling)
+            report, audit = await review_investigation(llm=self.runtime_llm, report=original,
+                context=model_context, scope=scope, required=required, policy=necessity,
+                validate=lambda content: gate.validate(content, result.runtime.observations))
+            assert_clean_revision(self.root, self.revision)
+            if report is not None:
+                result = result.model_copy(update={"report": report, "runtime": result.runtime.model_copy(update={"final_output": report.model_dump_json()})})
+                report = accept_report(result)
+                if report is None:
+                    audit.update(status="blocked", reason="post_review_readiness_failed", treatment=None)
+            result.diagnostics.append({"code":"closure_review", **audit})
+        elif necessity.enabled:
+            # Recheck at the live boundary too (including a mutated builder/env).
+            necessity.validate_mode(mode=self.mode, artifact_pair=self.artifact_pair,
+                shadow_surface=self._surface_shadow is not None, ablation=self.ablation,
+                frozen=bool(snapshot_dir), semantic=self.embedding_provider is not None)
+            input_sha256 = comparison_digest({
+                "revision": self.revision, "scope": scope.model_dump(mode="json"),
+                "bundle_sha256": comparison_digest(bundle.model_dump(mode="json")),
+                "initial_paths": initial_paths, "seed_ranges": seed_ranges,
+                "model_context": model_context, "role_policy": role_policy,
+                "read_policy": self.policy.model_dump(mode="json"),
+                "budget": self.budget.model_dump(mode="json"),
+                "runtime_config": (self.config or default_runtime_config()).model_dump(mode="json"),
+                "runtime_profile": self._runtime_profile_audit(), "aliases": self.aliases,
+                "catalog_digests": {p: catalog.digest(p) for p in catalog.files},
+                "protected_paths": list(necessity.protected_paths),
+                "model_id": getattr(self.runtime_llm, "model", None),
+            })
+            result, report, audit = await run_experiment(policy=necessity, role_policy=role_policy,
+                context=model_context, context_mode=self._get_runtime_profile().context_mode,
+                run_variant=run_variant, accept_report=accept_report,
+                check_revision=lambda: assert_clean_revision(self.root, self.revision),
+                input_sha256=input_sha256)
+            result.diagnostics.append(audit)
+        else:
+            result = await run_variant(role_policy, model_context)
+            assert_clean_revision(self.root, self.revision)
+            report = accept_report(result)
         candidate = None
-        if result.report is not None and result.runtime.status == "completed":
-            try:
-                report = assert_artifact_ready(result, scope=scope, catalog=catalog, ceiling=ceiling)
-            except EvidenceError as exc:
-                result.diagnostics.append({"code": "artifact_readiness_blocked", "validation_code": exc.code})
-            else:
-                # All dynamically read evidence outside the host ceiling remains read-only,
-                # including evidence not used in a role assessment.
-                read_only = sorted(path for path in result.evidence_paths
-                                   if ceiling is not None and path not in ceiling)
-                candidate = to_artifact(report, read_only_paths=read_only)
+        if report is not None:
+            # No role promotion or replacement after the original accepted report.
+            read_only = sorted(path for path in result.evidence_paths
+                               if ceiling is not None and path not in ceiling)
+            if closure:
+                read_only = sorted(set(read_only) | {item.relative_path for item in report.observed_files if necessity.protected(item.relative_path)})
+            candidate = to_artifact(report, read_only_paths=read_only)
         return result, candidate
 
     async def build(self, *, bundle) -> InvestigationArtifact:
         # Shadow uses the original result object and never puts the candidate
         # artifact into the run-scoped ArtifactStore.
+        shadow = getattr(self, "_surface_shadow", None)
+        if shadow is not None:
+            shadow.invalidate(bundle.task.task_id)
         pair_kwargs = {}
         pair_enabled = (getattr(self, "artifact_pair", False) and self.mode == "shadow"
                         and (self.ablation is None or bundle.task.task_id == self.ablation.task_id))
@@ -332,6 +412,10 @@ class AgenticInvestigationBuilder:
                 "baseline_targets": _targets(baseline), "baseline_elapsed_ms": baseline_elapsed_ms,
                 "consumed_artifact": "baseline" if baseline is not None else None,
                 "artifact_ready": False, "role_comparison": role_comparison(baseline, None)}
+        necessity = getattr(self, "necessity", NecessityPolicy())
+        closure = os.getenv("FE_AGENT_V16_CLOSURE", "0") == "1"
+        if necessity.enabled and not closure:
+            data["necessity_mode"] = necessity.mode
         candidate = None
         result = None
         candidate_bundle = None
@@ -366,6 +450,14 @@ class AgenticInvestigationBuilder:
                         removed_targets=sorted(set(_targets(baseline)) - set(_targets(candidate))) if baseline is not None and candidate is not None else [],
                         retrieval_events=result.retrieval_events, diagnostics=result.diagnostics)
             data["runtime_diagnostics"] = runtime_diagnostics(result)
+            if closure:
+                data["closure_review"] = next((d for d in result.diagnostics if d.get("code") == "closure_review"), None)
+                data["diagnostics"] = [d for d in result.diagnostics if d.get("code") != "closure_review"]
+            elif necessity.enabled:
+                data["necessity"] = next((d for d in result.diagnostics
+                    if d.get("code") == "necessity_experiment"), None)
+                data["diagnostics"] = [d for d in result.diagnostics
+                    if d.get("code") != "necessity_experiment"]
             data.update(artifact_ready=candidate is not None,
                         role_comparison=role_comparison(baseline, candidate),
                         criteria_total=len(result.scope.criteria),
@@ -399,6 +491,10 @@ class AgenticInvestigationBuilder:
                         raise PairError("pair_baseline_artifact_changed")
                     projection = project_ready_candidate(candidate, result, identity=candidate_identity)
                     pair = compare_pair(baseline_projection, projection)
+                    shadow = getattr(self, "_surface_shadow", None)
+                    if shadow is not None and pair["comparable"]:
+                        shadow.capture(baseline, candidate, revision=self.revision,
+                                       run_id=result.runtime.run_id)
             except Exception as exc:
                 pair = unavailable_pair(exc.code if isinstance(exc, PairError) else "pair_comparison_failed", baseline=baseline_projection)
             data["artifact_pair"] = pair
@@ -416,6 +512,64 @@ class AgenticInvestigationBuilder:
         # Recheck just before crossing the existing Harness artifact boundary.
         assert_clean_revision(self.root, self.revision)
         return candidate
+
+
+    @property
+    def select_surface_before_store(self):
+        # Do not alter default P2b observer ordering or production behavior.
+        return os.getenv("FE_AGENT_V16_CLOSURE", "0") == "1" and options_for(self.revision).approval is not None
+
+    def capture_shadow_surface_input(self, *, bundle, selection, investigations, executions):
+        if getattr(self, "_surface_shadow", None) is None:
+            return None
+        return input_identity(bundle, selection, investigations, executions)
+
+    async def observe_shadow_surface(self, *, bundle, selection, investigations,
+                                     executions, expected_ids, baseline, resolver,
+                                     fail_on_unresolved=False, baseline_inputs=None):
+        shadow = getattr(self, "_surface_shadow", None)
+        if shadow is None:
+            return baseline
+        from agent_core.change_surface.resolver import ChangeSurfaceResolver
+        try:
+            isolated = ChangeSurfaceResolver(llm=resolver.llm,
+                max_validation_retries=resolver.max_validation_retries,
+                min_candidate_confidence=resolver.min_candidate_confidence)
+            report = await shadow.compare(bundle=bundle, selection=selection,
+                investigations=investigations, executions=executions,
+                expected_ids=expected_ids, baseline=baseline, resolver=isolated,
+                assert_revision=lambda: assert_clean_revision(self.root, self.revision),
+                fail_on_unresolved=fail_on_unresolved, baseline_inputs=baseline_inputs)
+            selected = baseline
+            extra = {}
+            if os.getenv("FE_AGENT_V16_CLOSURE", "0") == "1":
+                candidate = shadow.take_candidate(bundle.task.task_id, report)
+                # Source-bound review of test intent; no oracle or execution claim.
+                test_review = {"status":"blocked", "reason":"candidate_unavailable"}
+                if candidate is not None:
+                    try:
+                        upstream = shadow.candidate_investigations(investigations)
+                        test_review = await review_test_surface(llm=self.runtime_llm, bundle=bundle,
+                            surface=candidate, investigations=upstream)
+                        assert_clean_revision(self.root, self.revision)
+                    except Exception as exc:
+                        test_review = {"status":"blocked", "reason":"test_review_failed", "error_type":type(exc).__name__}
+                        candidate = None
+                policy = getattr(self, "necessity", NecessityPolicy())
+                approval = options_for(self.revision).approval
+                selected, decision = guarded_surface(baseline=baseline, candidate=candidate,
+                    task_id=bundle.task.task_id, revision=self.revision, policy=policy,
+                    test_review=test_review, approval=approval)
+                if decision["selected"] == "candidate":
+                    assert_clean_revision(self.root, self.revision)
+                    report["consumed_surface"] = "candidate"
+                extra = {"test_obligation_review":test_review, "guarded_consumption":decision}
+            self._audit({"task_id": bundle.task.task_id, "revision": self.revision,
+                         "mode": "shadow" if selected is baseline else "guarded_upstream", "surface_shadow": report, **extra})
+            return selected
+        except Exception:
+            logger.warning("v1.6 surface shadow failed", exc_info=True)
+            return baseline
 
 
 def make_embedding_provider(enabled: bool):
@@ -439,6 +593,19 @@ def maybe_agentic_builder(*, baseline_builder, repository_root, expected_revisio
         raise ValueError("optimized profile cannot capture a legacy frozen snapshot")
     if os.getenv("FE_AGENT_V16_FROZEN_DIR", "").strip() and (ablation is None or os.getenv("FE_AGENT_V16_ENABLE_SEMANTIC") == "1"):
         raise ValueError("frozen capture requires lexical-only shadow ablation")
+    surface_flag = os.getenv("FE_AGENT_V16_SURFACE_SHADOW", "0").strip()
+    if surface_flag not in {"0", "1"} or (surface_flag == "1" and (mode != "shadow" or pair_flag != "1" or ablation is not None)):
+        raise ValueError("surface shadow requires artifact pair, shadow mode and no ablation")
+    necessity = NecessityPolicy.from_env(os.environ)
+    necessity.validate_mode(mode=mode, artifact_pair=pair_flag == "1",
+        shadow_surface=surface_flag == "1", ablation=ablation,
+        frozen=bool(os.getenv("FE_AGENT_V16_FROZEN_DIR", "").strip()),
+        semantic=os.getenv("FE_AGENT_V16_ENABLE_SEMANTIC") == "1")
+    closure_flag = os.getenv("FE_AGENT_V16_CLOSURE", "0")
+    if closure_flag not in {"0", "1"}:
+        raise ValueError("FE_AGENT_V16_CLOSURE must be 0 or 1")
+    if closure_flag == "1" and (mode != "shadow" or necessity.mode != "1"):
+        raise ValueError("v1.6.5 requires shadow and necessity=1")
     if mode == "off":
         return baseline_builder
     if mode not in {"shadow", "active"}:
@@ -453,6 +620,6 @@ def maybe_agentic_builder(*, baseline_builder, repository_root, expected_revisio
         read_policy=ReadPolicy(allowed_prefixes=values("FE_AGENT_V16_READ_PREFIXES"),
                                allowed_paths=values("FE_AGENT_V16_READ_FILES")),
         mode=mode, report_path=report_path, ablation=ablation, artifact_pair=pair_flag == "1",
-        runtime_profile=runtime_profile,
+        runtime_profile=runtime_profile, shadow_surface=surface_flag == "1", necessity=necessity,
         approved_target_candidates=values("FE_AGENT_V16_APPROVED_TARGET_CANDIDATES"),
         embedding_provider=make_embedding_provider(os.getenv("FE_AGENT_V16_ENABLE_SEMANTIC") == "1"))

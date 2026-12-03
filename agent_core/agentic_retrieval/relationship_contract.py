@@ -51,8 +51,18 @@ class ContractRepairPlan:
                         allowed.setdefault(cid, {})[coordinates(citation)] = citation
         return allowed
 
-    def payload(self):
+    def payload(self, *, compact=False):
         allowed = self._allowed()
+        if compact:
+            return json.dumps({
+                "criteria": [{"criterion_id":c.criterion_id,"question":c.question} for c in self.scope.criteria if c.criterion_id in allowed],
+                "answers": [{"criterion_id":a.criterion_id,"claim":a.claim,
+                             "citation_paths":sorted({c.path for c in a.citations})} for a in self.report.answers if a.criterion_id in allowed],
+                "unlinked_roles": [{"relative_path":a.relative_path,"observed_role":a.observed_role,
+                                    "criterion_ids":list(a.criterion_ids)} for a in self.report.observed_files if a.relative_path in self.missing_paths],
+                "allowed_citations": {cid:[c.model_dump(mode="json") for c in refs.values()] for cid,refs in allowed.items()},
+                "schema": RelationshipPatch.model_json_schema(),
+            }, ensure_ascii=False, separators=(",", ":"))
         return json.dumps({
             "scope": self.scope.model_dump(mode="json"),
             "answers": [a.model_dump(mode="json") for a in self.report.answers if a.criterion_id in allowed],

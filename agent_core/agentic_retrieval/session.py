@@ -1,4 +1,5 @@
 """Per-run candidate admission, bounded source reads, and progress tracking."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -10,7 +11,14 @@ from agent_core.runtime.read_feedback import ReadFailure, ReadFailureCode
 from agent_core.tools.base import Tool
 from agent_core.tools.registry import ToolRegistry
 
-from .contracts import Contract, EvidenceGap, InvestigationScope, PathText, RetrievalBudget, RetrievalRequest
+from .contracts import (
+    Contract,
+    EvidenceGap,
+    InvestigationScope,
+    PathText,
+    RetrievalBudget,
+    RetrievalRequest,
+)
 from .evidence import EvidenceWindow
 from .retrieval import RetrievalBackend
 from .catalog import safe_path
@@ -24,7 +32,10 @@ class ReadWindowArgs(Contract):
 
     @model_validator(mode="after")
     def check_range(self):
-        if self.end_line is not None and not self.start_line <= self.end_line < self.start_line + 100:
+        if (
+            self.end_line is not None
+            and not self.start_line <= self.end_line < self.start_line + 100
+        ):
             raise ValueError("read at most 100 lines")
         return self
 
@@ -32,16 +43,23 @@ class ReadWindowArgs(Contract):
 def _fits(data: dict, tool_name: str, config: RuntimeConfig) -> bool:
     # The v1.5 dispatcher checks serialized Observation bytes BEFORE compact
     # evidence projection. Bound both code copies and worst-case 256-char ID.
-    worst_case = Observation(call_id="\x01" * 256, tool_name=tool_name,
-                             success=True, data=data)
+    worst_case = Observation(
+        call_id="\x01" * 256, tool_name=tool_name, success=True, data=data
+    )
     return len(worst_case.output().encode("utf-8")) <= config.max_tool_output_bytes
 
 
 class RetrievalSession:
-    def __init__(self, backend: RetrievalBackend, scope: InvestigationScope,
-                 initial_paths: Sequence[str], config: RuntimeConfig, *,
-                 seed_ranges: Mapping[str, Sequence[tuple[int, int]]] | None = None,
-                 seed_enabled: bool = True):
+    def __init__(
+        self,
+        backend: RetrievalBackend,
+        scope: InvestigationScope,
+        initial_paths: Sequence[str],
+        config: RuntimeConfig,
+        *,
+        seed_ranges: Mapping[str, Sequence[tuple[int, int]]] | None = None,
+        seed_enabled: bool = True,
+    ):
         self.backend = backend
         self.catalog = backend.catalog
         self.budget = backend.budget
@@ -82,11 +100,16 @@ class RetrievalSession:
             source_lines = self.catalog.files[path].splitlines()
             # A supplied empty range means the baseline did not provide any
             # source range. Do not infer full-file coverage from a path alone.
-            requested = (ranges.get(path, ()) if ranges is not None
-                         else [(1, min(len(source_lines), self.budget.max_window_lines))])
+            requested = (
+                ranges.get(path, ())
+                if ranges is not None
+                else [(1, min(len(source_lines), self.budget.max_window_lines))]
+            )
             for first, last in requested:
                 if not 1 <= first <= last <= len(source_lines):
-                    self.diagnostics.append({"code": "invalid_initial_range", "path": path})
+                    self.diagnostics.append(
+                        {"code": "invalid_initial_range", "path": path}
+                    )
                     continue
                 start = first
                 while start <= last and self.used_chars < seed_limit:
@@ -105,8 +128,13 @@ class RetrievalSession:
                         self.coverage.add((path, line_number))
                         self.used_chars += cost
                     if selected:
-                        window = EvidenceWindow.from_catalog(self.catalog, f"S{len(seeds)+1:03d}",
-                                                             path, start, start + len(selected) - 1)
+                        window = EvidenceWindow.from_catalog(
+                            self.catalog,
+                            f"S{len(seeds)+1:03d}",
+                            path,
+                            start,
+                            start + len(selected) - 1,
+                        )
                         seeds.append(window)
                         start += len(selected)
                     else:
@@ -121,25 +149,52 @@ class RetrievalSession:
     async def retrieve(self, gap: EvidenceGap, *, read_if_unique: bool = False):
         # Only dependency lookup needs a source anchor. Optional irrelevant
         # source hints must not prevent a path or exact lookup.
-        if (gap.strategy in {"path", "exact", "hybrid", "symbol"}
-                or (gap.strategy == "auto" and not gap.query.startswith(("./", "../", "@/")) and gap.query != "*")) and gap.source_path not in self.admitted:
+        if (
+            gap.strategy in {"path", "exact", "hybrid", "symbol"}
+            or (
+                gap.strategy == "auto"
+                and not gap.query.startswith(("./", "../", "@/"))
+                and gap.query != "*"
+            )
+        ) and gap.source_path not in self.admitted:
             gap = gap.model_copy(update={"source_path": None})
-        if gap.criterion_id not in self.criteria or (gap.source_path is not None and gap.source_path not in self.admitted):
-            status = "unknown_criterion" if gap.criterion_id not in self.criteria else "source_not_admitted"
-            self.retrieval_events.append({"criterion_id": gap.criterion_id,
-                                          "requested_strategy": gap.strategy, "status": status,
-                                          "admitted_paths": [], "candidates": []})
+        if gap.criterion_id not in self.criteria or (
+            gap.source_path is not None and gap.source_path not in self.admitted
+        ):
+            status = (
+                "unknown_criterion"
+                if gap.criterion_id not in self.criteria
+                else "source_not_admitted"
+            )
+            self.retrieval_events.append(
+                {
+                    "criterion_id": gap.criterion_id,
+                    "requested_strategy": gap.strategy,
+                    "status": status,
+                    "admitted_paths": [],
+                    "candidates": [],
+                }
+            )
             return {"status": status, "candidates": []}
         key = (gap.strategy, gap.query, gap.source_path)
         if key not in self.cache:
             self.cache[key] = tuple(await self.backend.find(gap))
         hits = self.cache[key]
         # New locators first; known locators are still useful when not yet read.
-        hits = sorted(hits, key=lambda item: (
-            self.is_covered(item.path, item.line, item.end_line or item.line),
-            (item.path, item.line, item.end_line or item.line) in self.known_locations))
-        output = {"status": "ok", "criterion_id": gap.criterion_id,
-                  "revision": self.catalog.revision, "candidates": []}
+        hits = sorted(
+            hits,
+            key=lambda item: (
+                self.is_covered(item.path, item.line, item.end_line or item.line),
+                (item.path, item.line, item.end_line or item.line)
+                in self.known_locations,
+            ),
+        )
+        output = {
+            "status": "ok",
+            "criterion_id": gap.criterion_id,
+            "revision": self.catalog.revision,
+            "candidates": [],
+        }
         newly_admitted: list[str] = []
         new_locations = 0
         rejected_budget = False
@@ -148,22 +203,39 @@ class RetrievalSession:
             if hit.path not in self.catalog.files:
                 continue
             end = hit.end_line or hit.line
-            if not 1 <= hit.line <= end <= len(self.catalog.files[hit.path].splitlines()):
+            if (
+                not 1
+                <= hit.line
+                <= end
+                <= len(self.catalog.files[hit.path].splitlines())
+            ):
                 continue
-            if hit.path not in self.admitted and len(self.admitted) + len(newly_admitted) >= self.budget.max_files:
+            if (
+                hit.path not in self.admitted
+                and len(self.admitted) + len(newly_admitted) >= self.budget.max_files
+            ):
                 if hit.path not in newly_admitted:
                     rejected_budget = True
                     continue
             loc = (hit.path, hit.line, end)
             covered = self.is_covered(*loc)
             new = loc not in self.known_locations and not covered
-            item = {"path": hit.path, "start_line": hit.line, "end_line": end,
-                    "channel": hit.channel, "new_locator": new, "already_read": covered}
+            item = {
+                "path": hit.path,
+                "start_line": hit.line,
+                "end_line": end,
+                "channel": hit.channel,
+                "new_locator": new,
+                "already_read": covered,
+            }
             tentative = {**output, "candidates": [*output["candidates"], item]}
             # Reserve room for final status/counters and do not mutate admission
             # until the candidate output is known to fit the dispatcher limit.
-            worst = {**tentative, "status": "admission_budget_exhausted",
-                     "remaining_file_slots": self.budget.max_files}
+            worst = {
+                **tentative,
+                "status": "admission_budget_exhausted",
+                "remaining_file_slots": self.budget.max_files,
+            }
             if not _fits(worst, "retrieve_evidence", self.config):
                 break
             output = tentative
@@ -176,37 +248,71 @@ class RetrievalSession:
         for path in newly_admitted:
             self.admitted[path] = None
         for item in output["candidates"]:
-            self.known_locations.add((item["path"], item["start_line"], item["end_line"]))
+            self.known_locations.add(
+                (item["path"], item["start_line"], item["end_line"])
+            )
         output["remaining_file_slots"] = self.budget.max_files - len(self.admitted)
         if not new_locations and not newly_admitted:
-            output["status"] = ("admission_budget_exhausted" if rejected_budget
-                                else "no_new_candidates" if output["candidates"] else "no_matches")
+            output["status"] = (
+                "admission_budget_exhausted"
+                if rejected_budget
+                else "no_new_candidates" if output["candidates"] else "no_matches"
+            )
         # Audit only the shape and authorized matches; never inspect denied files
         # to distinguish absence from authorization or catalog exclusions.
         routing_status = None
         if gap.strategy == "path":
-            shape, _ = path_query_shape(gap.query, self.catalog.files, is_safe=safe_path)
-            routing_status = ("unsafe_query" if shape == "unsafe" else
-                              "explicit_path_matched" if shape == "explicit" and hits else
-                              "explicit_path_not_matched_in_authorized_catalog" if shape == "explicit" else
-                              "identifier_path_or_fallback")
+            shape, _ = path_query_shape(
+                gap.query, self.catalog.files, is_safe=safe_path
+            )
+            routing_status = (
+                "unsafe_query"
+                if shape == "unsafe"
+                else (
+                    "explicit_path_matched"
+                    if shape == "explicit" and hits
+                    else (
+                        "explicit_path_not_matched_in_authorized_catalog"
+                        if shape == "explicit"
+                        else "identifier_path_or_fallback"
+                    )
+                )
+            )
         # Log counts and locators (no code); no oracle input enters this log.
-        self.retrieval_events.append({"criterion_id": gap.criterion_id,
-                                      "requested_strategy": gap.strategy,
-                                      "query": gap.query, "source_path": gap.source_path,
-                                      "effective_channels": sorted({hit.channel for hit in hits}),
-                                      "routing_status": routing_status,
-                                      "status": output["status"],
-                                      "admitted_paths": newly_admitted,
-                                      "candidates": output["candidates"]})
+        self.retrieval_events.append(
+            {
+                "criterion_id": gap.criterion_id,
+                "requested_strategy": gap.strategy,
+                "query": gap.query,
+                "source_path": gap.source_path,
+                "effective_channels": sorted({hit.channel for hit in hits}),
+                "routing_status": routing_status,
+                "status": output["status"],
+                "admitted_paths": newly_admitted,
+                "candidates": output["candidates"],
+            }
+        )
         # Only unique deterministic locators in the authorized retrieval result may be auto-read.
         # Check uncapped locator list, not the admission-limited result list.
-        if (read_if_unique and len(hits) == 1 and len(output["candidates"]) == 1
-                and hits[0].channel in {"path", "symbol", "dependency"}):
+        if (
+            read_if_unique
+            and len(hits) == 1
+            and len(output["candidates"]) == 1
+            and hits[0].channel in {"path", "symbol", "dependency"}
+        ):
             hit = hits[0]
-            saved_coverage, saved_chars, saved_count = set(self.coverage), self.used_chars, len(self.delivered)
-            data = self.read(ReadWindowArgs(path=hit.path, start_line=hit.line,
-                                            end_line=hit.end_line or hit.line))
+            saved_coverage, saved_chars, saved_count = (
+                set(self.coverage),
+                self.used_chars,
+                len(self.delivered),
+            )
+            data = self.read(
+                ReadWindowArgs(
+                    path=hit.path,
+                    start_line=hit.line,
+                    end_line=hit.end_line or hit.line,
+                )
+            )
             if data.get("success") is not False:
                 combined = {**output, "evidence": data}
                 if _fits(combined, "retrieve_evidence", self.config):
@@ -241,20 +347,33 @@ class RetrievalSession:
         requested_end = args.end_line or (start + self.budget.max_window_lines - 1)
         end = min(requested_end, start + self.budget.max_window_lines - 1, len(lines))
         if start > end:
-            return self._read_failure(ReadFailureCode.EMPTY_RANGE, line_count=len(lines))
-        existing = [window for window in (*self.seeds, *self.delivered)
-                    if window.path == path and window.start_line <= end and window.end_line >= start]
+            return self._read_failure(
+                ReadFailureCode.EMPTY_RANGE, line_count=len(lines)
+            )
+        existing = [
+            window
+            for window in (*self.seeds, *self.delivered)
+            if window.path == path
+            and window.start_line <= end
+            and window.end_line >= start
+        ]
         references = [window.evidence_id for window in existing]
         # Return the first uncovered contiguous interval. Later gaps are
         # requested separately using next_line; no already-delivered lines.
         missing = [i for i in range(start, end + 1) if (path, i) not in self.coverage]
         if not missing:
-            return {"read_status": "already_covered", "path": path,
-                    "start_line": start, "end_line": end,
-                    "existing_evidence_ids": references,
-                    "next_line": end + 1 if end < len(lines) else None}
+            return {
+                "read_status": "already_covered",
+                "path": path,
+                "start_line": start,
+                "end_line": end,
+                "existing_evidence_ids": references,
+                "next_line": end + 1 if end < len(lines) else None,
+            }
         start = missing[0]
-        end = next((i - 1 for i in range(start, end + 1) if (path, i) in self.coverage), end)
+        end = next(
+            (i - 1 for i in range(start, end + 1) if (path, i) in self.coverage), end
+        )
         evidence_id = f"E{len(self.delivered)+1:03d}"
         selected: list[str] = []
         added_chars = 0
@@ -263,17 +382,28 @@ class RetrievalSession:
         for number in range(start, end + 1):
             line = lines[number - 1]
             increment = 0 if (path, number) in self.coverage else len(line) + 1
-            if self.used_chars + added_chars + increment > self.budget.max_evidence_chars:
+            if (
+                self.used_chars + added_chars + increment
+                > self.budget.max_evidence_chars
+            ):
                 break
             next_lines = [*selected, line]
-            data = {"path": path, "revision": self.catalog.revision,
-                    "start_line": start, "end_line": number, "lines": next_lines,
-                    "numbered_lines": [{"line": i, "content": t}
-                                       for i, t in enumerate(next_lines, start)],
-                    "sha256": digest, "file_line_count": len(lines),
-                    "registered_evidence_id": evidence_id, "existing_evidence_ids": references,
-                    "truncated": number < min(requested_end, len(lines)),
-                    "next_line": number + 1 if number < len(lines) else None}
+            data = {
+                "path": path,
+                "revision": self.catalog.revision,
+                "start_line": start,
+                "end_line": number,
+                "lines": next_lines,
+                "numbered_lines": [
+                    {"line": i, "content": t} for i, t in enumerate(next_lines, start)
+                ],
+                "sha256": digest,
+                "file_line_count": len(lines),
+                "registered_evidence_id": evidence_id,
+                "existing_evidence_ids": references,
+                "truncated": number < min(requested_end, len(lines)),
+                "next_line": number + 1 if number < len(lines) else None,
+            }
             if not _fits(data, "read_file", self.config):
                 break
             selected = next_lines
@@ -283,8 +413,11 @@ class RetrievalSession:
             return self._read_failure(ReadFailureCode.EVIDENCE_EXHAUSTED)
         self.coverage.update((path, i) for i in range(start, result["end_line"] + 1))
         self.used_chars += added_chars
-        self.delivered.append(EvidenceWindow.from_catalog(self.catalog, evidence_id, path,
-                                                          start, result["end_line"]))
+        self.delivered.append(
+            EvidenceWindow.from_catalog(
+                self.catalog, evidence_id, path, start, result["end_line"]
+            )
+        )
         return result
 
 
@@ -302,13 +435,26 @@ class RetrieveEvidenceTool(Tool):
         self.session = session
 
     async def execute(self, arguments):
+
         req = self.args_schema.model_validate(arguments, strict=True)
-        criterion = next((c for c in self.session.scope.criteria if c.criterion_id == req.criterion_id), None)
+        criterion = next(
+            (
+                c
+                for c in self.session.scope.criteria
+                if c.criterion_id == req.criterion_id
+            ),
+            None,
+        )
         if criterion is None:
             return {"status": "unknown_criterion", "candidates": []}
-        gap = EvidenceGap(criterion_id=req.criterion_id, question=criterion.question,
-                          reason=req.reason or "additional code evidence required",
-                          strategy=req.strategy, query=req.query, source_path=req.source_path)
+        gap = EvidenceGap(
+            criterion_id=req.criterion_id,
+            question=criterion.question,
+            reason=req.reason or "additional code evidence required",
+            strategy=req.strategy,
+            query=req.query,
+            source_path=req.source_path,
+        )
         return await self.session.retrieve(gap, read_if_unique=req.read_if_unique)
 
 
@@ -327,10 +473,15 @@ class ReadEvidenceTool(Tool):
         self.session = session
 
     async def execute(self, arguments):
-        data = self.session.read(self.args_schema.model_validate(arguments, strict=True))
+        data = self.session.read(
+            self.args_schema.model_validate(arguments, strict=True)
+        )
         if data.get("success") is False:
-            return ReadFailure(ReadFailureCode(data["error_code"]),
-                               path=data.get("path"), line_count=data.get("file_line_count"))
+            return ReadFailure(
+                ReadFailureCode(data["error_code"]),
+                path=data.get("path"),
+                line_count=data.get("file_line_count"),
+            )
         return data
 
 
@@ -344,10 +495,14 @@ def tool_registry(session: RetrievalSession, *, enabled: bool):
 
 class ProgressTracker:
     """Runtime hook: only successful new source ranges/locators count as progress."""
+
     def __init__(self, session: RetrievalSession):
         self.threshold = session.budget.max_no_progress_rounds
-        self.coverage = {(w.path, i) for w in session.seeds
-                         for i in range(w.start_line, w.end_line + 1)}
+        self.coverage = {
+            (w.path, i)
+            for w in session.seeds
+            for i in range(w.start_line, w.end_line + 1)
+        }
         self.locators = set()
         self.cursor = 0
         self.stalls = 0
@@ -355,13 +510,17 @@ class ProgressTracker:
     def __call__(self, observations: tuple[Observation, ...]) -> str | None:
         if self.cursor == len(observations):
             return None
-        new = observations[self.cursor:]
+        new = observations[self.cursor :]
         self.cursor = len(observations)
         progress = False
         for obs in new:
             if not obs.success or not isinstance(obs.data, dict):
                 continue
-            data = obs.data if obs.tool_name == "read_file" else obs.data.get("evidence", {})
+            data = (
+                obs.data
+                if obs.tool_name == "read_file"
+                else obs.data.get("evidence", {})
+            )
             if isinstance(data, dict) and "lines" in data:
                 for line in range(data["start_line"], data["end_line"] + 1):
                     key = (data["path"], line)
