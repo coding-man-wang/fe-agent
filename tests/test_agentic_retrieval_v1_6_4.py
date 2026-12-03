@@ -4,6 +4,11 @@ from types import SimpleNamespace as NS
 import pytest
 from agent_core.agentic_retrieval.ablation import AblationPlan, AblationPreconditionError, comparison_digest, recovery_metrics
 
+@pytest.fixture(autouse=True)
+def isolate_frozen_capture_env(monkeypatch):
+    monkeypatch.delenv("FE_AGENT_V16_FROZEN_DIR", raising=False)
+
+
 PATHS = ('src/view.vue', 'src/store.ts', 'src/mock.ts', 'src/type.ts', 'tests/test.ts')
 RANGES = {p: [(1, 3)] for p in PATHS}
 PLAN = AblationPlan('TASK-001', PATHS[2:4], PATHS[:2])
