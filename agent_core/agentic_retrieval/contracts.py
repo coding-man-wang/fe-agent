@@ -3,13 +3,16 @@
 A criterion is fixed by the caller before retrieval. A model can report a gap,
 not delete a criterion. Citation checks prove provenance, not entailment.
 """
+
 from __future__ import annotations
 
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+Text = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
 PathText = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,80}$")]
 Strategy = Literal["auto", "path", "symbol", "dependency", "exact", "hybrid"]
@@ -55,16 +58,24 @@ class InvestigationScope(Contract):
         # Existing planner questions are the trusted starting contract, not
         # model-generated conclusions. For legacy plans use responsibilities,
         # then objective. Do not silently slice away questions.
-        questions = (task.investigation_questions or task.responsibilities
-                     or [task.objective or task.title])
+        questions = (
+            task.investigation_questions
+            or task.responsibilities
+            or [task.objective or task.title]
+        )
         unique = list(dict.fromkeys(q.strip() for q in questions if q.strip()))
         if not unique:
             raise ValueError("no investigation criteria")
-        return cls(task_id=task.task_id, objective=task.objective or task.title,
-                   criteria=tuple(Criterion(criterion_id=f"C{i:02d}", question=q)
-                                  for i, q in enumerate(unique, 1)),
-                   non_goals=tuple(getattr(requirement, "non_goals", ())),
-                   constraints=tuple(getattr(requirement, "constraints", ())))
+        return cls(
+            task_id=task.task_id,
+            objective=task.objective or task.title,
+            criteria=tuple(
+                Criterion(criterion_id=f"C{i:02d}", question=q)
+                for i, q in enumerate(unique, 1)
+            ),
+            non_goals=tuple(getattr(requirement, "non_goals", ())),
+            constraints=tuple(getattr(requirement, "constraints", ())),
+        )
 
 
 class EvidenceGap(Contract):
@@ -72,7 +83,9 @@ class EvidenceGap(Contract):
     question: Text
     reason: Text
     strategy: Strategy = "auto"
-    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
+    query: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)
+    ]
     source_path: PathText | None = None
 
     @model_validator(mode="after")
@@ -84,8 +97,11 @@ class EvidenceGap(Contract):
 
 class RetrievalRequest(Contract):
     """Minimal tool contract; scope owns the actual criterion question."""
+
     criterion_id: Identifier
-    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
+    query: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)
+    ]
     strategy: Strategy = "auto"
     source_path: PathText | None = None
     reason: Text | None = None
@@ -125,7 +141,9 @@ class CriterionAnswer(Contract):
     def valid_status(self):
         if self.status == "resolved" and (not self.citations or self.gap is not None):
             raise ValueError("resolved answer requires citations and no gap")
-        if self.status == "unresolved" and (self.gap is None or self.gap.criterion_id != self.criterion_id):
+        if self.status == "unresolved" and (
+            self.gap is None or self.gap.criterion_id != self.criterion_id
+        ):
             raise ValueError("unresolved answer requires a gap for this criterion")
         return self
 
@@ -149,6 +167,7 @@ class InvestigationReport(Contract):
 
 class CitationReference(Contract):
     """Model selects received evidence coordinates; host supplies path and quote."""
+
     evidence_id: Annotated[str, StringConstraints(pattern=r"^[SE][0-9]{3,6}$")]
     line: int = Field(ge=1, strict=True)
     end_line: int | None = Field(default=None, ge=1, strict=True)

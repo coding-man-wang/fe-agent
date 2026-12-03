@@ -7,10 +7,12 @@ requires-python = ">=3.12"
 dependencies = [
     "autopep8>=2.3.2",
     "black>=26.5.1",
+    "jsonschema>=4,<5",
     "openai",
     "pydantic",
     "pylint>=4.0.8",
     "python-dotenv",
+    "pyyaml>=6,<7",
     "tree-sitter==0.26.0",
     "tree-sitter-typescript==0.23.2",
 ]
