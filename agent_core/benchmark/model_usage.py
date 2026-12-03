@@ -28,6 +28,9 @@ class MeteredLLM(LLM):
         return len(self._calls)
 
     async def chat(self, request: ChatRequest) -> ChatResponse:
+        from agent_core.harness.run_control import current_control
+        control = current_control()
+        timeout = control.before_provider(self, request) if control is not None else None
         entry = {
             "status": "pending",
             "latency_ms": 0.0,
@@ -40,7 +43,12 @@ class MeteredLLM(LLM):
         self._calls.append(entry)
         started = self._clock()
         try:
-            response = await self.llm.chat(request)
+            if timeout is None:
+                response = await self.llm.chat(request)
+            else:
+                import asyncio
+                async with asyncio.timeout(timeout):
+                    response = await self.llm.chat(request)
             for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
                 value = getattr(response, field, None)
                 entry[field] = value if type(value) is int and value >= 0 else None
@@ -52,6 +60,9 @@ class MeteredLLM(LLM):
             raise
         finally:
             entry["latency_ms"] = max(0.0, (self._clock() - started) * 1000)
+            if control is not None:
+                control.after_provider(self, entry)
+
 
     def snapshot(self, start_index: int = 0) -> dict:
         if type(start_index) is not int or not 0 <= start_index <= len(self._calls):

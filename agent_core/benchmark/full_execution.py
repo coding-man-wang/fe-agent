@@ -538,6 +538,12 @@ class FullExecutionBenchmarkService:
         ],
     ) -> FullExecutionRunRecord:
 
+        # v1.7: explicit opt-in run supervisor
+        from agent_core.harness.run_control import current_control
+        run_control = current_control()
+        if run_control is not None:
+            run_control.bind(self, case)
+
         preflight = self.context_guarded_preflight
         if preflight is not None and not (
             preflight.status == "passed"
@@ -696,6 +702,8 @@ class FullExecutionBenchmarkService:
 
         try:
             for task in topological_sort_tasks(execution_task_plan):
+                if run_control is not None:
+                    run_control.task_start(task, current_sha)
                 task_usage_start = (
                     self.model_usage_meter.mark()
                     if self.model_usage_meter is not None
@@ -800,6 +808,8 @@ class FullExecutionBenchmarkService:
                         policy=(verification_policy),
                     )
 
+                    if run_control is not None:
+                        run_control.check("before_final_verification")
                     result = await executor.run(plan=(verification_plan))
 
                     executed_command_ids = [
@@ -1854,6 +1864,9 @@ class FullExecutionBenchmarkService:
                         },
                     )
 
+                    if run_control is not None:
+                        run_control.authorize(proposal, review, current_sha)
+
                     approval_store.record_decision(
                         review=review,
                         decision="approved",
@@ -2373,6 +2386,9 @@ class FullExecutionBenchmarkService:
 
                             repaired_review = reviewer.prepare(repaired_proposal)
 
+                            if run_control is not None:
+                                run_control.authorize(repaired_proposal, repaired_review, current_sha)
+
                             approval_store.record_decision(
                                 review=repaired_review,
                                 decision="approved",
@@ -2520,6 +2536,8 @@ class FullExecutionBenchmarkService:
                     # Commit
                     # ==================================
 
+                    if run_control is not None:
+                        run_control.before_commit(workspace, proposal, review, current_sha)
                     commit = await commit_service.commit(
                         workspace=(workspace),
                         message=(
@@ -2530,6 +2548,9 @@ class FullExecutionBenchmarkService:
                             f"{task.title}"
                         ),
                     )
+
+                    if run_control is not None:
+                        run_control.after_commit(workspace, proposal, review, current_sha, commit)
 
                     # ==================================
                     # Execution Artifact
@@ -2689,6 +2710,8 @@ class FullExecutionBenchmarkService:
             # Hidden Acceptance
             # ==================================
 
+            if run_control is not None:
+                run_control.check("before_hidden_acceptance")
             hidden = await HiddenAcceptanceRunner(
                 fixture_root=(self.fe_agent_root / "benchmark" / "acceptance")
             ).run(

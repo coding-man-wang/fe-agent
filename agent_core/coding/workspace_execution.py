@@ -145,6 +145,11 @@ class WorkspaceExecutionService:
             journal_store=(self.journal_store),
         )
 
+        from agent_core.harness.run_control import current_control
+        control = current_control()
+        if control is not None:
+            control.before_apply(workspace, proposal, review)
+
         journal = apply_service.apply(proposal=proposal)
 
         # ----------------------------------

@@ -137,6 +137,16 @@ class HarnessV1Coordinator:
                 f"available_artifacts={available}"
             )
 
+        # Capture the exact baseline inputs before invoking the original resolver.
+        baseline_inputs = None
+        capture = getattr(self.investigation_builder, "capture_shadow_surface_input", None)
+        if capture is not None:
+            try:
+                baseline_inputs = capture(bundle=bundle, selection=selection,
+                    investigations=investigations, executions=executions)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning("surface shadow input capture failed", exc_info=True)
         surface = await self.surface_resolver.resolve(
             bundle=bundle,
             selection=selection,
@@ -145,6 +155,23 @@ class HarnessV1Coordinator:
         )
         if self.policy.fail_on_unresolved_surface and surface.unresolved:
             raise RuntimeError("ResolvedChangeSurface 仍包含 unresolved 项")
+
+        # v1.6.5: only isolated approved experiments select before persistence.
+        observer = getattr(self.investigation_builder, "observe_shadow_surface", None)
+        select_before_store = getattr(self.investigation_builder, "select_surface_before_store", False)
+        if observer is not None and select_before_store:
+            try:
+                selected = await observer(bundle=bundle, selection=selection,
+                    investigations=investigations, executions=executions,
+                    expected_ids=expected_investigation_ids, baseline=surface,
+                    resolver=self.surface_resolver,
+                    fail_on_unresolved=self.policy.fail_on_unresolved_surface,
+                    baseline_inputs=baseline_inputs)
+                if selected is not None:
+                    surface = selected
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning("surface shadow observer failed", exc_info=True)
 
         self.store.put_model(
             task_id=bundle.task.task_id,
@@ -163,6 +190,19 @@ class HarnessV1Coordinator:
                 "execution_disposition": surface.execution_disposition,
             },
         )
+        # P2b: optional observation after the original surface is persisted.
+        observer = getattr(self.investigation_builder, "observe_shadow_surface", None)
+        if observer is not None and not select_before_store:
+            try:
+                await observer(bundle=bundle, selection=selection,
+                    investigations=investigations, executions=executions,
+                    expected_ids=expected_investigation_ids, baseline=surface,
+                    resolver=self.surface_resolver,
+                    fail_on_unresolved=self.policy.fail_on_unresolved_surface,
+                    baseline_inputs=baseline_inputs)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning("surface shadow observer failed", exc_info=True)
         return surface
 
     def build_resolved_context(
