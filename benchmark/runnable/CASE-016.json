@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "case_id": "CASE-016",
+  "title": "订单列表新增独立状态筛选组件",
+  "category": "cross_file_change",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "requirement": "订单列表需要在现有已加载订单数据上进行本地状态筛选。请创建独立的 src/components/OrderStatusFilter.vue，遵循现有 UserFilters 组件的受控组件模式，使用 status prop 和 update:status 事件，提供 all、pending、paid、cancelled 四个选项。默认 all，切换后立即更新列表，恢复 all 后显示全部订单，不重新发起 API 请求。修改 OrdersView.vue 集成新组件，保留现有表格字段、加载及错误处理。不修改 API、Mock、Router、Store、domain 类型、用户列表或依赖配置。补充相应测试。",
+  "expectation": {
+    "required_context_files": ["src/views/OrdersView.vue", "src/components/UserFilters.vue"],
+    "useful_context_files": ["src/api/orders.ts", "src/types/domain.ts", "AGENTS.md"],
+    "expected_change_files": ["src/components/OrderStatusFilter.vue", "src/views/OrdersView.vue"],
+    "allowed_change_files": ["tests/unit/OrdersView.test.ts", "tests/unit/OrderStatusFilter.test.ts", "tests/unit/OrdersView.status.test.ts"],
+    "forbidden_change_files": ["src/api", "src/mocks", "src/router", "src/stores", "src/types", "src/views/UsersView.vue", "src/components/UserFilters.vue", "package.json", "package-lock.json"],
+    "expected_behaviors": ["创建独立 OrderStatusFilter.vue", "受控组件使用 status 和 update:status", "初始展示全部订单", "筛选状态后只展示匹配订单", "恢复 all 展示全部订单", "筛选不重新调用 API", "保留表格及错误和加载状态"],
+    "verification_command_ids": ["frontend-lint", "frontend-typecheck", "frontend-unit-test", "frontend-build"],
+    "required_impact_files": [],
+    "required_impact_verification_command_ids": []
+  }
+}
