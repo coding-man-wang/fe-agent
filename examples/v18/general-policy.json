@@ -1,0 +1,7 @@
+{
+  "skill_sources": {"builtin": true, "user": false, "trusted_projects": [], "extra_roots": [], "disabled": [], "max_skills": 128, "max_discovery_bytes": 2000000, "max_loaded_bytes": 12000, "max_activated": 3, "max_candidates": 16},
+  "top_k": 3,
+  "servers": [],
+  "max_payload_bytes": 10000,
+  "max_extension_calls": 12
+}

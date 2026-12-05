@@ -1,0 +1,8 @@
+{
+  "skill_root": "examples/v18/skills",
+  "allowed_skills": ["frontend-pagination", "frontend-style"],
+  "top_k": 1,
+  "servers": [{"name":"frontend", "command":["python","examples/v18/mcp_demo_server.py"], "trusted_read_only":true, "tools":{"contract":"pagination_contract"}, "resources":{"rules":"fe://frontend/rules"}, "prompts":{"review":"pagination_review"}, "timeout_seconds":5.0, "max_requests":32}],
+  "max_payload_bytes":10000,
+  "max_extension_calls":12
+}

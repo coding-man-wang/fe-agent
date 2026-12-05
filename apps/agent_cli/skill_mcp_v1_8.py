@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from uuid import uuid4
 from agent_core.extensions.host import ExtensionHost, ExtensionPolicy
-from agent_core.extensions.runtime import run_extensions
+from agent_core.extensions.runtime import run_extensions, parse_extension_report
 from agent_core.extensions.common import ExtensionError, encode, digest
 from agent_core.agent.model import ToolCall
 from agent_core.llm.base import LLM
@@ -91,18 +91,39 @@ async def execute(args):
                 from agent_core.llm.openai import OpenAILLM
                 load_dotenv(root/'.env')
                 llm=OpenAILLM(model=os.environ['LLM_MODEL_ID'],apikey=os.environ['LLM_API_KEY'],base_url=os.environ['LLM_BASE_URL'])
-            config=RuntimeConfig(max_steps=8,max_tool_calls=12,max_total_tokens=40000,max_output_tokens=4096,timeout_seconds=300,max_llm_retries=0,max_parallel_tools=1,require_reported_usage=True)
+            config=RuntimeConfig(max_steps=8,max_tool_calls=12,max_total_tokens=40000,max_output_tokens=4096,timeout_seconds=300,max_llm_retries=0,max_parallel_tools=1,require_reported_usage=True,force_finalization=True)
             result=await run_extensions(host,llm,config,required=required,task=task,snapshot=snapshot,required_paths=required_paths)
             report['model_calls_started']=args.mode!='smoke' and result.llm_attempts>0
             observed={o.tool_name for o in result.observations if o.success}
             report.update(status=result.status,reason=result.reason,selected_skills=host.selected,successful_tools=sorted(observed),required_tools=sorted(required),steps=result.steps,tool_calls=result.tool_calls,reported_tokens=result.reported_tokens if args.mode!='smoke' else None,usage_complete=result.usage_complete if args.mode!='smoke' else None,semantic_acceptance_verified=False)
             report['failed_tools']=[{'name':o.tool_name,'error_code':o.error_code} for o in result.observations if not o.success]
+            failures = [event for event in result.trace if event.event == 'final_validation_failed']
+            report['validation_failures'] = [
+                {'step': event.step, 'code': event.data.get('validation_code'),
+                 'error_type': event.data.get('error_type')} for event in failures
+            ]
+            report['final_repair_attempts'] = sum(event.event == 'final_repair_started' for event in result.trace)
+            # Metadata-only manifest. IDs are hashed; never store source text by default.
+            manifest = [{'call_id_sha256': digest(o.call_id.encode('utf-8')), 'tool': o.tool_name,
+                         'success': o.success, 'error_code': o.error_code} for o in result.observations]
+            (report_dir/'evidence_manifest.json').write_bytes(encode(manifest)+b'\n')
+            (report_dir/'validation_report.json').write_bytes(encode({
+                'failures': report['validation_failures'], 'repair_attempts': report['final_repair_attempts'],
+                'status': result.status, 'reason': result.reason,
+                'required_tools': sorted(required), 'required_paths': sorted(required_paths)})+b'\n')
+            if getattr(args, 'diagnostics', False) and result.status != 'completed' and result.candidate_output is not None:
+                # Explicit opt-in: raw failed report + actual observations can contain sensitive data.
+                (report_dir/'rejected_candidate.json').write_bytes(encode({
+                    'untrusted_candidate': result.candidate_output,
+                    'required_tools': sorted(required), 'required_paths': sorted(required_paths),
+                    'observations': [o.model_dump(mode='json') for o in result.observations]})+b'\n')
             if result.status=='completed':
-                report['verdict']='source_contract_passed_not_semantic_acceptance' if json.loads(result.final_output).get('findings') else 'no_sources_cited_not_semantic_acceptance'
+                parsed = parse_extension_report(result.final_output)
+                report['verdict']='source_contract_passed_not_semantic_acceptance' if parsed.findings else 'no_sources_cited_not_semantic_acceptance'
             else: report['verdict']='source_contract_not_passed'
             # Only persist validated final output; local report may contain untrusted text.
             if result.status=='completed':
-                (report_dir/'final.json').write_text(result.final_output,encoding='utf-8')
+                (report_dir/'final.json').write_bytes(encode(parsed.model_dump(mode='json', exclude_none=True))+b'\n')
     except Exception as exc:
         report.update(status='failed',error_type=type(exc).__name__,verdict='experiment_failed')
         if isinstance(exc,ExtensionError): report['error_code']=str(exc)
@@ -123,6 +144,7 @@ def main():
     p.add_argument('--repo',help='Optional real repository; read only explicit committed paths')
     p.add_argument('--allow-file',action='append')
     p.add_argument('--task')
+    p.add_argument('--diagnostics',action='store_true',help='Opt in to local raw rejected candidate and observations; may contain sensitive source text')
     p.add_argument('--require-tool',action='append')
     p.add_argument('--require-path',action='append',help='Require a citation to an explicitly approved committed path')
     args=p.parse_args()

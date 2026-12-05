@@ -59,7 +59,7 @@ def test_unselected(tmp_path):
 
 @pytest.mark.parametrize('extra',['name: alpha','evil: true','description: &a hello\nkeywords: *a'])
 def test_bad_metadata(tmp_path,extra):
-    d=skills(tmp_path); p=d/'SKILL.md'; p.write_text(p.read_text().replace('\n---\nbody',f'\n{extra}\n---\nbody'))
+    d=skills(tmp_path); p=d/'SKILL.md'; p.write_text(p.read_text(encoding='utf-8').replace('\n---\nbody',f'\n{extra}\n---\nbody'),encoding='utf-8')
     with pytest.raises((ExtensionError,ValidationError)): SkillRegistry(tmp_path,['alpha'],Audit())
 
 @pytest.mark.parametrize('schema',[{'type':'string'},{'type':'object','properties':{'a':{'$ref':'https://example.invalid'}}},{'type':'object','properties':{'a':{'type':'not-type'}}}])
