@@ -263,3 +263,72 @@ def test_finished_native_run_over_budget_not_v17_accepted(setup):
     record=Model({'status':'completed','tasks':[], 'evaluation':{'status':'passed','verification_passed':True,'hidden_acceptance_passed':True}})
     summary=ctl.finish(record)
     assert summary['native_status']=='completed' and summary['verdict']['code']=='elapsed_budget'
+
+
+def test_v181_legacy_policy_digest_unchanged(setup):
+    s = setup
+    legacy = s.policy.json()
+    assert 'max_active_seconds' not in legacy
+    assert 'max_approval_wait_seconds' not in legacy
+    path = s.root / 'legacy_policy.json'
+    atomic_json(path, legacy)
+    assert digest(RunPolicy.load(path).json()) == digest(legacy)
+
+
+def test_v181_two_approvals_exclude_wait_from_active_budget(setup):
+    s = setup
+    clock = [0]
+    def approve(*args):
+        clock[0] += 40
+        return True
+    ctl = s.control(policy=replace(s.policy, approval_mode='interactive',
+        max_elapsed_seconds=200, max_active_seconds=20, max_approval_wait_seconds=60,
+        max_provider_seconds=100), clock=lambda: clock[0], approver=approve)
+    clock[0] = 5
+    ctl.authorize(Proposal(), NS(proposal_id='2'*64), s.rev)
+    clock[0] += 5
+    ctl.authorize(Proposal(data=b'other\n'), NS(proposal_id='3'*64), s.rev)
+    assert len(ctl.approvals) == 2
+    assert ctl.before_provider(s.meter, Model({})) == 10
+    assert len([e for e in ctl.audit.events if e['event']=='approval_wait_finished']) == 2
+    summary = ctl.finish()
+    assert summary['elapsed_seconds'] == 90
+    assert summary['active_elapsed_seconds'] == 10
+    assert summary['approval_wait_seconds'] == 80
+    clock[0] += 10
+    with pytest.raises(HarnessBlocked, match='active_elapsed_budget'):
+        ctl.check('before_patch_apply')
+
+
+@pytest.mark.parametrize('wall, wait_limit, waited, code', [
+    (40, 60, 40, 'elapsed_budget'),
+    (100, 30, 30, 'approval_wait_budget'),
+])
+def test_v181_expired_approval_never_creates_receipt(setup, wall, wait_limit, waited, code):
+    s = setup
+    clock = [0]
+    def approve(*args):
+        clock[0] += waited
+        return True
+    ctl = s.control(policy=replace(s.policy, approval_mode='interactive',
+        max_elapsed_seconds=wall, max_active_seconds=20, max_approval_wait_seconds=wait_limit),
+        clock=lambda: clock[0], approver=approve)
+    with pytest.raises(HarnessBlocked, match=code):
+        ctl.authorize(Proposal(), NS(proposal_id='2'*64), s.rev)
+    assert not ctl.approvals and not ctl.applied
+    assert not list(ctl.directory.rglob('receipt.json'))
+
+
+def test_v181_approval_still_checks_token_budget(setup):
+    s = setup
+    clock = [0]
+    def approve(*args):
+        clock[0] += 40
+        s.meter.calls.append(51)
+        return True
+    ctl = s.control(policy=replace(s.policy, approval_mode='interactive',
+        max_elapsed_seconds=100, max_active_seconds=20, max_task_tokens=50),
+        clock=lambda: clock[0], approver=approve)
+    with pytest.raises(HarnessBlocked, match='task_token_budget'):
+        ctl.authorize(Proposal(), NS(proposal_id='2'*64), s.rev)
+    assert not list(ctl.directory.rglob('receipt.json'))
