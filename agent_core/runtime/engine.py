@@ -25,6 +25,7 @@ class AgentRuntime:
         final_validator: FinalValidator | None = None,
         finalize_when: Callable[[tuple[Observation, ...]], str | None] | None = None,
         finalization_message: str | None = None,
+        final_repair_message: Callable[[Exception, list[Observation]], str | None] | None = None,
     ):
         if dispatcher.config != config:
             raise ValueError("dispatcher and runtime must share the same policy")
@@ -34,6 +35,7 @@ class AgentRuntime:
         self.final_validator = final_validator
         self.finalize_when = finalize_when
         self.finalization_message = finalization_message
+        self.final_repair_message = final_repair_message
 
     async def run(self, *, system_prompt: str, user_input: str) -> RuntimeResult:
         config = self.config
@@ -48,6 +50,8 @@ class AgentRuntime:
         seen_ids: set[str] = set()
         actions: Counter[str] = Counter()
         evidence_sequence = 0
+        repair_pending: str | None = None
+        repair_attempted = False
 
         def trace(event: str, **data):
             result.trace.append(RuntimeEvent(step=result.steps, event=event, data=data))
@@ -75,7 +79,7 @@ class AgentRuntime:
                         self.finalize_when(tuple(result.observations))
                         if self.finalize_when is not None else None
                     )
-                    force_final = bool(policy_final_reason) or (
+                    force_final = repair_pending is not None or bool(policy_final_reason) or (
                         config.force_finalization and (
                             step == config.max_steps
                             or result.tool_calls >= config.max_tool_calls
@@ -89,7 +93,7 @@ class AgentRuntime:
                             *items,
                             {
                                 "role": "user",
-                                "content": self.finalization_message or (
+                                "content": repair_pending or self.finalization_message or (
                                     "系统调查预算已经耗尽。"
                                     "现在进入最终报告阶段。"
                                     "不得再调用工具。"
@@ -127,7 +131,7 @@ class AgentRuntime:
                     if force_final:
                         trace(
                             "finalization_started",
-                            reason=policy_final_reason or (
+                            reason=("final_report_repair" if repair_pending is not None else policy_final_reason) or (
                                 "tool_budget_exhausted"
                                 if result.tool_calls >= config.max_tool_calls
                                 else "last_model_step"
@@ -158,6 +162,8 @@ class AgentRuntime:
 
                     async def call_model():
                         result.llm_attempts += 1
+                        if repair_pending is not None:
+                            trace("final_repair_started")
                         return await self.llm.chat(request)
 
                     def on_retry(number, delay, error):
@@ -241,10 +247,26 @@ class AgentRuntime:
                                     error_type=type(exc).__name__,
                                 )
 
+                                if (
+                                    self.final_repair_message is not None
+                                    and not repair_attempted
+                                    and step < config.max_steps
+                                    and result.reported_tokens < config.max_total_tokens
+                                ):
+                                    message = self.final_repair_message(exc, result.observations)
+                                    if message:
+                                        repair_attempted = True
+                                        repair_pending = message
+                                        trace("final_repair_scheduled")
+                                        # Keep original observations; correction uses the same
+                                        # budgeted runtime, and tools are disabled on the next turn.
+                                        items.append({"role": "assistant", "content": response.content})
+                                        continue
                                 return finish(
                                     "blocked",
                                     "final_evidence_invalid",
                                 )
+                        result.candidate_output = None
                         return finish("completed", "model_finished", response.content)
                     # Reserve an additional turn for consuming observations.
                     if step == config.max_steps:

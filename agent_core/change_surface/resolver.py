@@ -77,6 +77,12 @@ class ChangeSurfaceResolver:
         investigation_roles = self._investigation_roles(upstream_investigations)
         candidate_targets = self._candidate_target_paths(upstream_investigations)
 
+        from agent_core.change_surface.production_create_policy import ProductionCreatePolicy
+
+        creatable_production_paths = (
+            ProductionCreatePolicy.discover(bundle.repository.root_path)
+            if bundle.task.task_type == "code_change" else []
+        )
         creatable_test_roots: list[str] = []
 
         if bundle.task.task_type == "test":
@@ -152,6 +158,7 @@ class ChangeSurfaceResolver:
             "runtime_candidate_targets": sorted(candidate_targets),
             "creatable_test_roots": (creatable_test_roots),
             "canonical_test_targets": sorted(set(canonical_test_targets.values())),
+            "creatable_production_paths": creatable_production_paths,
         }
 
         request = ChatRequest(
@@ -195,6 +202,7 @@ class ChangeSurfaceResolver:
                     task_type=bundle.task.task_type,
                 )
 
+                surface = ResolvedChangeSurface.model_validate(surface.model_dump(mode="json"))
                 self._validate_surface(
                     surface=surface,
                     expected_task_id=(bundle.task.task_id),
@@ -204,6 +212,7 @@ class ChangeSurfaceResolver:
                     category_by_path=(category_by_path),
                     repository_root=(bundle.repository.root_path),
                     creatable_test_roots=(creatable_test_roots),
+                    creatable_production_paths=creatable_production_paths,
                 )
 
                 # v1.6: check persisted read-only provenance AFTER existing
@@ -233,6 +242,7 @@ class ChangeSurfaceResolver:
                     available_paths=(available_paths),
                     candidate_targets=(candidate_targets),
                     creatable_test_roots=(creatable_test_roots),
+                    creatable_production_paths=creatable_production_paths,
                 )
 
         error_detail = self._format_error(last_error)
@@ -313,10 +323,10 @@ class ChangeSurfaceResolver:
 - references = 类似/邻接实现，仅作参考。
 
 硬性规则：
-1. 所有角色中的文件都只能来自 available_paths。
+1. 已有文件必须来自 available_paths；仅 create_files 可使用明确授权的不存在路径。
 2. 同一个 relative_path 只能出现在一个角色列表中。
 3. 不要把“相关”“可能需要”“最可能”“如果需要”直接等价成“必须修改”。
-4. code_change Task 的 implementation_targets 必须有上游 InvestigationArtifact 的 candidate_target 事实支持。
+4. 已有 implementation_targets 必须有 InvestigationArtifact candidate_target 证据；生产 create target 仅可来自 creatable_production_paths。
 5. candidate_target 只是修改资格（eligibility），不是修改义务（obligation）。
    即使文件存在 candidate_target 证据，
    仍然必须判断当前 Task 是否真的需要修改它。
@@ -344,7 +354,7 @@ class ChangeSurfaceResolver:
 7. 对 UI 组合关系：
    如果父级页面能够通过组合现有子组件并新增同级 UI 完成需求，
    不应仅因子组件位于相关区域就修改子组件。
-8. 如果某个文件没有 candidate_target 证据，只能放 dependencies/references，或写入 unresolved；不要猜成修改目标。
+8. 对已有文件，没有 candidate_target 证据只能作为只读依赖或 unresolved；不存在的明确授权 create target 适用创建规则。
 9. 如果 Repository Evidence 已证明当前 Task 目标由现有实现满足，允许 implementation_targets 为空。不要为了 task_type=code_change 强行找文件修改。
 10. 如果是否需要修改仍缺少关键代码证据，implementation_targets 可以为空，并把缺失事实放 unresolved。
 11. test Task：测试文件只能放 tests；生产代码只能作为 dependencies/references，不能放 implementation_targets。
@@ -483,7 +493,7 @@ class ChangeSurfaceResolver:
     正确完成，
     则这些修改不属于 Minimal Necessary Change。
 
-35. 对每个准备加入 implementation_targets 的文件，
+35. 对每个准备加入 implementation_targets 的已有文件，
     都必须进行一次反事实检查：
 
         “如果保持这个文件当前内容完全不变，
@@ -599,18 +609,16 @@ class ChangeSurfaceResolver:
          正确传播或实现这些状态对应的新行为，
     
          它们仍可以是 implementation_targets。
-37. create_files 表示当前 Repository 中
-    尚不存在、但 Harness 允许当前 Task 创建的
-    Prospective Write Target。
+37. create_files 表示当前 Repository 中尚不存在、
+    已通过创建路径策略准入的 Prospective Write Target；
+    不代表 Patch 已获执行审批。
 
-38. v1 只有 test Task 可以使用 create_files。
-
-    create_files 中的每个路径：
-
-    - 必须同时存在于 tests；
-    - 当前不能存在于 available_paths；
-    - 必须直接位于 creatable_test_roots 之一；
-    - 不允许创建新的父目录。
+38. 创建目标必须同时属于对应可写角色，不能在 available_paths 中。
+    - test Task：仅 tests，必须位于 creatable_test_roots 中。
+    - code_change Task：仅 implementation_targets，且必须精确匹配 creatable_production_paths 中的一个路径。
+    - creatable_production_paths 是外部可信策略提供的创建许可，不是创建义务；空列表表示禁止生产创建。
+    - 必须基于需求与真实已有源码说明创建的必要性；rationale 说明创建文件、既有调用方和相关证据。
+    - 不允许创建新目录，不允许虚构新文件的已有代码，不得覆盖既有文件。
 
 39. 如果 test Task 需要新增测试，
     但当前没有同功能测试文件，
@@ -639,8 +647,7 @@ class ChangeSurfaceResolver:
 
     不得为尚不存在的文件虚构源码。
 
-42. 不允许 create production source、
-    config、package、router 或其他测试目录之外的文件。
+42. 禁止未授权生产文件、配置、依赖清单和目录创建；只允许上述受控创建。
 43. 对 test Task，新建组件单测文件时，
     优先使用输入中的 canonical_test_targets（根据当前 Repository 的 Vue 源文件推导）。
     不得自行改变组件名的大小写，或随意新增 .pagination 等命名后缀。
@@ -700,6 +707,7 @@ JSON Schema：
         available_paths: set[str],
         candidate_targets: set[str],
         creatable_test_roots: list[str],
+        creatable_production_paths: list[str] | None = None,
     ) -> str:
         repair_request = ChatRequest(
             messages=[
@@ -714,8 +722,8 @@ JSON Schema：
 硬性规则：
 1. task_id 必须严格等于 {expected_task_id!r}。
 2. 当前 task_type={task_type!r}。
-3. 所有文件必须来自 available_paths。
-4. code_change 的 implementation_targets 只能来自 runtime_candidate_targets。
+3. 已有文件必须来自 available_paths；create_files 仅允许对应授权列表。
+4. 已有 implementation_targets 只能来自 runtime_candidate_targets；生产 create target 仅可来自 creatable_production_paths。
 5. test Task 的测试文件放 tests，生产代码不得放 implementation_targets。
 6. 同一个文件只能属于 implementation_targets/dependencies/references/tests 中一个角色。
 7. 没有足够证据时，从修改目标移除，并放 dependencies/references；确实阻塞执行时再写 unresolved。
@@ -770,10 +778,9 @@ JSON Schema：
     但只能选择 creatable_test_roots
     下当前不存在的测试文件。
 
-18. create_files 中的路径必须同时放入 tests。
+18. test create_files 必须同时放入 tests；code_change create_files 必须同时放入 implementation_targets。
 
-19. 不允许为了修复 JSON
-    创建生产代码路径。
+19. 仅允许保留明确授权且有需求依据的生产 create target；不得为了修复 JSON 扩大范围。
 JSON Schema：
 {json.dumps(schema, ensure_ascii=False, indent=2)}
 """.strip(),
@@ -787,6 +794,7 @@ JSON Schema：
                             "runtime_candidate_targets": sorted(candidate_targets),
                             "previous_output": raw_output,
                             "creatable_test_roots": (creatable_test_roots),
+                            "creatable_production_paths": creatable_production_paths or [],
                         },
                         ensure_ascii=False,
                         indent=2,
@@ -912,7 +920,7 @@ JSON Schema：
         rationale = list(surface.rationale)
 
         for path in surface.implementation_targets:
-            if path in candidate_targets:
+            if path in candidate_targets or path in surface.create_files:
                 implementation_targets.append(path)
                 continue
 
@@ -986,6 +994,7 @@ JSON Schema：
         ],
         repository_root: str,
         creatable_test_roots: list[str],
+        creatable_production_paths: list[str] | None = None,
     ) -> None:
         if surface.task_id != expected_task_id:
             raise ChangeSurfaceResolutionError(
@@ -1017,35 +1026,27 @@ JSON Schema：
         # Prospective Create Boundary
         # ==================================
 
-        if surface.create_files and task_type != "test":
-            raise (
-                ChangeSurfaceResolutionError("v1 只有 test Task " "允许 create_files")
-            )
+        from agent_core.change_surface.production_create_policy import ProductionCreatePolicy
 
         for path in surface.create_files:
-
             if path in available_paths:
-                raise (
-                    ChangeSurfaceResolutionError(
-                        "create target " "已经存在于 " "Repository State: " f"{path}"
-                    )
-                )
-
+                raise ChangeSurfaceResolutionError(f"create target already exists in Repository State: {path}")
             try:
-                (
+                if task_type == "test" and path in surface.tests:
                     CreateTargetPolicy.validate_test_create_path(
-                        repository_root=(repository_root),
-                        relative_path=path,
-                        allowed_roots=(creatable_test_roots),
+                        repository_root=repository_root, relative_path=path,
+                        allowed_roots=creatable_test_roots,
                     )
-                )
-
+                elif task_type == "code_change" and path in surface.implementation_targets:
+                    if path not in (creatable_production_paths or []):
+                        raise CreateTargetPolicyError("production create was not admitted by the initial policy")
+                    ProductionCreatePolicy.validate(repository_root=repository_root, relative_path=path)
+                    if not any(item.strip() for item in surface.rationale):
+                        raise CreateTargetPolicyError("production create requires rationale")
+                else:
+                    raise CreateTargetPolicyError("create target role does not match task type")
             except CreateTargetPolicyError as exc:
-                raise (
-                    ChangeSurfaceResolutionError(
-                        "非法 create target: " f"{path}; {exc}"
-                    )
-                ) from exc
+                raise ChangeSurfaceResolutionError(f"非法 create target: {path}; {exc}") from exc
 
         if task_type == "test" and surface.implementation_targets:
             raise ChangeSurfaceResolutionError(
@@ -1065,7 +1066,7 @@ JSON Schema：
 
         if task_type == "code_change":
             unsupported = sorted(
-                set(surface.implementation_targets) - candidate_targets
+                set(surface.implementation_targets) - candidate_targets - create_paths
             )
             if unsupported:
                 raise ChangeSurfaceResolutionError(
