@@ -19,6 +19,10 @@ from agent_core.context.model import (
 )
 from agent_core.change_surface.create_target_policy import (
     CreateTargetPolicy,
+    CreateTargetPolicyError,
+)
+from agent_core.change_surface.production_create_policy import (
+    ProductionCreatePolicy,
 )
 
 
@@ -167,9 +171,6 @@ class ExecutionPreparer:
 
             elif change.action == "create":
 
-                if bundle.task.task_type != "test":
-                    raise PreparationError("v1 只有 test Task " "允许 create")
-
                 if normalized not in create_paths:
                     raise PreparationError(
                         "create target "
@@ -179,11 +180,17 @@ class ExecutionPreparer:
                         f"{normalized}"
                     )
 
-                (
-                    self.create_target_policy.validate_test_create_path(
-                        repository_root=(self.root),
-                        relative_path=(normalized),
+                # Prospective targets have no original source. Do not admit
+                # them through the existing-file evidence path.
+                if normalized in context_paths:
+                    raise PreparationError(
+                        f"create target 已存在于 Code Context: {normalized}"
                     )
+
+                self._validate_create_target(
+                    task_type=bundle.task.task_type,
+                    relative_path=normalized,
+                    surface_data=surface_data,
                 )
 
             else:
@@ -206,6 +213,47 @@ class ExecutionPreparer:
                 "prospective_create_boundary",
             ],
         )
+
+    def _validate_create_target(
+        self,
+        *,
+        task_type: str,
+        relative_path: str,
+        surface_data: dict,
+    ) -> None:
+        """Recheck the role and trusted creation policy on the analysis snapshot.
+
+        The caller already verified membership in create_files and the
+        writable surface, plus absence from Code Context. Neither a model
+        proposal nor a Surface alone confers permission to create a source
+        file. BatchPatchApplyService rechecks the production grant in the
+        actual execution workspace before staging and committing.
+        """
+        roles = {
+            role
+            for role in ("implementation_targets", "tests", "dependencies", "references")
+            if relative_path in surface_data.get(role, [])
+        }
+        try:
+            if task_type == "test" and roles == {"tests"}:
+                self.create_target_policy.validate_test_create_path(
+                    repository_root=self.root,
+                    relative_path=relative_path,
+                )
+            elif task_type == "code_change" and roles == {"implementation_targets"}:
+                ProductionCreatePolicy.validate(
+                    repository_root=self.root,
+                    relative_path=relative_path,
+                )
+            else:
+                raise PreparationError(
+                    "create target role does not match task type: "
+                    f"{task_type}: {relative_path}; roles={sorted(roles)}"
+                )
+        except CreateTargetPolicyError as exc:
+            raise PreparationError(
+                f"create target authorization failed: {relative_path}; {exc}"
+            ) from exc
 
     def _validate_artifact_integrity(
         self,

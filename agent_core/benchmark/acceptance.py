@@ -28,6 +28,10 @@ class HiddenAcceptanceRegistry:
         str,
         HiddenAcceptanceSpec,
     ] = {
+        "CASE-016": HiddenAcceptanceSpec(
+            fixture_name="CASE-016.test.ts",
+            relative_path="tests/unit/__fe_agent_hidden__/CASE-016.acceptance.test.ts",
+        ),
         "CASE-001": (
             HiddenAcceptanceSpec(
                 fixture_name=("CASE-001.test.ts"),

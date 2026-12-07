@@ -19,7 +19,7 @@ class ProductionExecutionSurfacePolicy:
         references = self._dedupe_preserving_order(
             [
                 *surface.references,
-                *surface.tests,
+                *(path for path in surface.tests if path not in surface.create_files),
             ]
         )
 
@@ -37,7 +37,7 @@ class ProductionExecutionSurfacePolicy:
                 "references": references,
                 "tests": [],
                 "rationale": rationale,
-                "create_files": [],
+                "create_files": [path for path in surface.create_files if path in surface.implementation_targets],
             },
         )
 
@@ -76,7 +76,7 @@ class TestExecutionSurfacePolicy:
             [
                 *surface.references,
                 *surface.dependencies,
-                *surface.implementation_targets,
+                *(path for path in surface.implementation_targets if path not in surface.create_files),
             ]
         )
 
@@ -99,7 +99,7 @@ class TestExecutionSurfacePolicy:
                 # 保留测试文件可写。
                 "tests": list(surface.tests),
                 "rationale": rationale,
-                "create_files": list(surface.create_files),
+                "create_files": [path for path in surface.create_files if path in surface.tests],
             },
         )
 

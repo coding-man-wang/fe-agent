@@ -51,6 +51,14 @@ class RuntimeExecutionDecisionPolicy:
         # 1. 已经存在修改目标
         # -----------------------------------
 
+        production_creates = set(surface.create_files) & set(surface.implementation_targets)
+        proposed_creates = {change.relative_path for change in result.proposed_changes if change.action == "create"}
+        missing_creates = production_creates - proposed_creates
+        if missing_creates:
+            return RuntimeExecutionDecision(
+                action="block_insufficient_evidence",
+                reason="required production create absent from proposal: " + ", ".join(sorted(missing_creates)),
+            )
         if result.proposed_changes:
             return RuntimeExecutionDecision(
                 action="continue",

@@ -82,9 +82,8 @@ class ResolvedChangeSurface(BaseModel):
     # 但已经由 Harness 批准
     # 可以 CREATE。
     #
-    # v1 只允许 Test Task 使用。
-    #
-    # create_files 必须同时属于 tests。
+    # create_files 必须属于 implementation_targets 或 tests。
+    # 实际创建授权由 Resolver / policy / execution guards 校验。
     # ==================================
 
     create_files: list[str] = Field(default_factory=list)
@@ -150,33 +149,13 @@ class ResolvedChangeSurface(BaseModel):
         if len(normalized_create) != len(set(normalized_create)):
             raise ValueError("create_files " "存在重复路径")
 
-        normalized_tests = {path.replace("\\", "/").strip() for path in self.tests}
-
-        missing_test_role = set(normalized_create) - normalized_tests
-
-        if missing_test_role:
-            raise ValueError(
-                "v1 create_files "
-                "必须同时属于 tests: " + ", ".join(sorted(missing_test_role))
-            )
-
-        non_test_roles = {
+        writable = {
             path.replace("\\", "/").strip()
-            for path in [
-                *self.implementation_targets,
-                *self.dependencies,
-                *self.references,
-            ]
+            for path in [*self.implementation_targets, *self.tests]
         }
-
-        overlap = set(normalized_create) & non_test_roles
-
-        if overlap:
-            raise ValueError(
-                "create file "
-                "不能同时属于生产/"
-                "dependency/reference: " + ", ".join(sorted(overlap))
-            )
+        missing_write_role = set(normalized_create) - writable
+        if missing_write_role:
+            raise ValueError("create_files must belong to a writable role: " + ", ".join(sorted(missing_write_role)))
 
         return self
 

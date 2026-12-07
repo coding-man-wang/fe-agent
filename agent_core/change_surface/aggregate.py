@@ -38,7 +38,7 @@ class ChangeSurfaceAggregator:
         surfaces: list[ResolvedChangeSurface],
         task_plan: TaskPlan | None = None,
         unresolved_consolidator: UnresolvedQuestionConsolidator | None = None,
-        create_files: set[str] = set(),
+        create_files: set[str] | None = None,
     ) -> ResolvedChangeSurface:
         if not task_id.strip():
             raise ValueError("task_id 不能为空")
@@ -48,6 +48,7 @@ class ChangeSurfaceAggregator:
             for task in (task_plan.tasks if task_plan is not None else [])
         }
 
+        create_files = set(create_files or ())
         appearances: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
         original_path_by_normalized: dict[str, str] = {}
         unresolved: list[str] = []
@@ -108,7 +109,7 @@ class ChangeSurfaceAggregator:
             rationale=rationale,
             execution_disposition=disposition,
             create_files=sorted(
-                path for path in create_files if path in merged["tests"]
+                path for path in create_files if path in implementation_targets or path in tests
             ),
         )
 

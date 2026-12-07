@@ -99,6 +99,24 @@ class BatchPatchApplyService:
 
         return resolved
 
+    def _require_production_create_policy(self, relative_path: str) -> None:
+        # Existing test creation retains its original policy. Production source
+        # creation must additionally be allowed by the trusted external policy.
+        # Check the real execution workspace, not just an analysis artifact.
+        if not relative_path.casefold().startswith("src/"):
+            return
+        from agent_core.change_surface.create_target_policy import CreateTargetPolicyError
+        from agent_core.change_surface.production_create_policy import ProductionCreatePolicy
+
+        try:
+            ProductionCreatePolicy.validate(
+                repository_root=self.root, relative_path=relative_path
+            )
+        except CreateTargetPolicyError as exc:
+            raise BatchPatchApplyError(
+                f"production create authorization failed: {relative_path}; {exc}"
+            ) from exc
+
     def _resolve_create_target(
         self,
         relative_path: str,
@@ -122,6 +140,7 @@ class BatchPatchApplyService:
         if relative.is_absolute():
             raise BatchPatchApplyError("不允许绝对路径")
 
+        self._require_production_create_policy(relative_path)
         current = self.root
 
         for part in parts[:-1]:
@@ -327,6 +346,14 @@ class BatchPatchApplyService:
             )
 
         elif patch.action == "create":
+            # Re-check immediately before the real write. Revoked authorization,
+            # a path alias, a new target, or a changed parent must stop the create.
+            if patch.relative_path.casefold().startswith("src/"):
+                current_target = self._resolve_create_target(patch.relative_path)
+                if current_target != staged.target_path:
+                    raise BatchPatchApplyError(
+                        f"production create target changed after staging: {patch.relative_path}"
+                    )
 
             # ==================================
             # Atomic Create
