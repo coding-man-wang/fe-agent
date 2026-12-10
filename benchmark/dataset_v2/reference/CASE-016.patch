@@ -1,0 +1,48 @@
+diff --git a/src/components/OrderStatusFilter.vue b/src/components/OrderStatusFilter.vue
+new file mode 100644
+index 0000000..4514b58
+--- /dev/null
++++ b/src/components/OrderStatusFilter.vue
+@@ -0,0 +1,7 @@
++<script setup lang="ts">
++import type { Order } from '@/types/domain'
++type Status = Order['status'] | 'all'
++defineProps<{ status: Status }>()
++const emit = defineEmits<{ 'update:status': [value: Status] }>()
++</script>
++<template><select aria-label="Order status" :value="status" @change="emit('update:status', ($event.target as HTMLSelectElement).value as Status)"><option value="all">All</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="cancelled">Cancelled</option></select></template>
+diff --git a/src/views/OrdersView.vue b/src/views/OrdersView.vue
+index c82a5a5..8326cb8 100644
+--- a/src/views/OrdersView.vue
++++ b/src/views/OrdersView.vue
+@@ -1,8 +1,11 @@
+ <script setup lang="ts">
+-import { onMounted, ref } from 'vue'
++import { computed, onMounted, ref } from 'vue'
++import OrderStatusFilter from '@/components/OrderStatusFilter.vue'
+ import { listOrders } from '@/api/orders'
+ import type { Order } from '@/types/domain'
+ const orders = ref<Order[]>([])
++const status = ref<Order['status'] | 'all'>('all')
++const visibleOrders = computed(() => orders.value.filter(o => status.value === 'all' || o.status === status.value))
+ const loading = ref(true)
+ const error = ref('')
+ onMounted(async () => {
+@@ -14,6 +17,6 @@ onMounted(async () => {
+ <template>
+   <section class="grid">
+     <h1>Orders</h1><p v-if="loading">Loading...</p><p v-else-if="error" class="error">{{ error }}</p>
+-    <div v-else class="card"><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in orders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>${{ order.total.toFixed(2) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
++    <div v-else class="card"><OrderStatusFilter v-model:status="status" /><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in visibleOrders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>${{ order.total.toFixed(2) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
+   </section>
+ </template>
+diff --git a/tests/unit/CASE-016.test.ts b/tests/unit/CASE-016.test.ts
+new file mode 100644
+index 0000000..5d01af4
+--- /dev/null
++++ b/tests/unit/CASE-016.test.ts
+@@ -0,0 +1,4 @@
++import { mount } from '@vue/test-utils'
++import { it,expect } from 'vitest'
++import Filter from '@/components/OrderStatusFilter.vue'
++it('initial all',()=>{const w=mount(Filter,{props:{status:'all'}});expect(w.findAll('option')).toHaveLength(4);w.unmount()})

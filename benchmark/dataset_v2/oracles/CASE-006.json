@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue"
+  ],
+  "useful_context_files": [
+    "src/api/users.ts",
+    "src/mocks/service.ts",
+    "src/types/domain.ts",
+    "src/components/PaginationBar.vue"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit/usersStore.test.ts",
+    "tests/e2e/users.spec.ts",
+    "tests/unit/UsersView.test.ts",
+    "tests/unit/UsersView.pagination.test.ts",
+    "tests/unit/CASE-006.test.ts"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api",
+    "src/mocks",
+    "src/router",
+    "src/components/UserFilters.vue",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "默认10，切换20与10",
+    "重置页码、重载一次、保留筛选"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [
+    "src/views/UsersView.vue",
+    "tests/unit/usersStore.test.ts"
+  ],
+  "required_impact_verification_command_ids": [
+    "frontend-e2e"
+  ],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/usersStore.test.ts",
+    "tests/e2e/users.spec.ts"
+  ]
+}

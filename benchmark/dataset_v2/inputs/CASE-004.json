@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-004",
+  "title": "用户列表支持待处理状态",
+  "category": "cross_file_change",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "用户现在除了 Active 和 Disabled 外，还需要支持 Pending 状态。请让用户列表中的状态筛选能够选择 Pending，并保证本地 Mock 数据中存在一部分 Pending 用户，从而可以实际验证筛选结果。保持现有 Active、Disabled、All statuses 的行为不变，不修改用户 API 请求协议、Router 或分页逻辑。"
+}

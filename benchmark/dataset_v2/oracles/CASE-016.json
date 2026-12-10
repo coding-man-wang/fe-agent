@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-016",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/views/OrdersView.vue",
+    "src/components/UserFilters.vue"
+  ],
+  "useful_context_files": [
+    "src/api/orders.ts",
+    "src/types/domain.ts",
+    "AGENTS.md"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/components/OrderStatusFilter.vue",
+    "src/views/OrdersView.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit/OrderStatusFilter.test.ts",
+    "tests/unit/OrdersView.test.ts",
+    "tests/unit/OrdersView.status.test.ts",
+    "tests/unit/CASE-016.test.ts"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api",
+    "src/mocks",
+    "src/router",
+    "src/stores",
+    "src/types",
+    "src/views/UsersView.vue",
+    "src/components/UserFilters.vue",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "受控组件的 prop/event 与外部更新",
+    "本地筛选、不重复请求、保留表格"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [
+    "src/components/OrderStatusFilter.vue"
+  ],
+  "allowed_existing_test_files": [
+    "tests/unit/OrdersView.test.ts"
+  ]
+}

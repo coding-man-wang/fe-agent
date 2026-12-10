@@ -1,0 +1,53 @@
+diff --git a/src/components/AppSidebar.vue b/src/components/AppSidebar.vue
+index 7768b62..6ed124d 100644
+--- a/src/components/AppSidebar.vue
++++ b/src/components/AppSidebar.vue
+@@ -1,7 +1,11 @@
++<script setup lang="ts">
++import { useSessionStore } from '@/stores/session'
++const session = useSessionStore()
++</script>
+ <template>
+   <aside class="sidebar">
+     <RouterLink to="/">Dashboard</RouterLink>
+-    <RouterLink to="/users">Users</RouterLink>
++    <RouterLink v-if="session.canManageUsers" to="/users">Users</RouterLink>
+     <RouterLink to="/orders">Orders</RouterLink>
+   </aside>
+ </template>
+diff --git a/src/router/index.ts b/src/router/index.ts
+index 5882db0..00ca520 100644
+--- a/src/router/index.ts
++++ b/src/router/index.ts
+@@ -6,7 +6,9 @@ import UserDetailView from '@/views/UserDetailView.vue'
+ import OrdersView from '@/views/OrdersView.vue'
+ import ForbiddenView from '@/views/ForbiddenView.vue'
+ 
+-export default createRouter({
++import { useSessionStore } from '@/stores/session'
++
++const router = createRouter({
+   history: createWebHistory(),
+   routes: [
+     { path: '/', component: AppLayout, children: [
+@@ -18,3 +20,8 @@ export default createRouter({
+     ] },
+   ],
+ })
++
++router.beforeEach(to => {
++  if ((to.path === '/users') && !useSessionStore().canManageUsers) return '/403'
++})
++export default router
+diff --git a/tests/unit/CASE-020.test.ts b/tests/unit/CASE-020.test.ts
+new file mode 100644
+index 0000000..35fb216
+--- /dev/null
++++ b/tests/unit/CASE-020.test.ts
+@@ -0,0 +1,6 @@
++import { mount } from '@vue/test-utils'
++import { createPinia,setActivePinia } from 'pinia'
++import { it,expect } from 'vitest'
++import { useSessionStore } from '@/stores/session'
++import Sidebar from '@/components/AppSidebar.vue'
++it('viewer cannot see users link',()=>{const p=createPinia();setActivePinia(p);useSessionStore().role='viewer';const w=mount(Sidebar,{global:{plugins:[p],stubs:{RouterLink:{template:'<a><slot/></a>'}}}});expect(w.text()).not.toContain('Users');w.unmount()})

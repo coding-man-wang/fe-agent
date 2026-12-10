@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-020",
+  "title": "用户管理页面权限边界",
+  "category": "cross_file_change",
+  "difficulty": "hard",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "仅 canManageUsers 为真的用户可访问 /users 及 /users/:id；其他角色访问跳转 /403，侧栏隐藏 Users，但 Dashboard 与 Orders 正常。复用 session store 现有能力，不改变角色规则。"
+}

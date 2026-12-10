@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-033",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/api/users.ts",
+    "src/api/requestClient.ts"
+  ],
+  "useful_context_files": [
+    "src/mocks/service.ts",
+    "src/views/UserDetailView.vue",
+    "src/types/domain.ts",
+    "AGENTS.md"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/api/users.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api/requestClient.ts",
+    "src/mocks",
+    "src/router",
+    "src/views",
+    "src/types",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "Remote segment 安全编码",
+    "Mock 原始 ID",
+    "共享请求层保持"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": []
+}

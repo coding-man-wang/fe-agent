@@ -1,0 +1,31 @@
+diff --git a/src/components/UserProfileForm.vue b/src/components/UserProfileForm.vue
+index 4b5f420..4e336c1 100644
+--- a/src/components/UserProfileForm.vue
++++ b/src/components/UserProfileForm.vue
+@@ -5,7 +5,7 @@ const props = defineProps<{ initialName: string; initialEmail: string }>()
+ const emit = defineEmits<{ submit: [payload: { name: string; email: string }] }>()
+ const name = ref(props.initialName)
+ const email = ref(props.initialEmail)
+-const nameError = computed(() => !name.value.trim() ? 'Name is required' : name.value.length > 20 ? 'Name must be 20 characters or less' : '')
++const nameError = computed(() => !name.value.trim() ? 'Name is required' : name.value.length > 31 ? 'Name must be 30 characters or less' : '')
+ const emailError = computed(() => /.+@.+\..+/.test(email.value) ? '' : 'Enter a valid email')
+ const valid = computed(() => !nameError.value && !emailError.value)
+ function submit() { if (valid.value) emit('submit', { name: name.value.trim(), email: email.value.trim() }) }
+diff --git a/tests/unit/UserProfileForm.test.ts b/tests/unit/UserProfileForm.test.ts
+index 872eae4..82b5c8a 100644
+--- a/tests/unit/UserProfileForm.test.ts
++++ b/tests/unit/UserProfileForm.test.ts
+@@ -2,10 +2,10 @@ import { mount } from '@vue/test-utils'
+ import UserProfileForm from '@/components/UserProfileForm.vue'
+ 
+ describe('UserProfileForm', () => {
+-  it('rejects names longer than 20 characters', async () => {
++  it('rejects names longer than 30 characters', async () => {
+     const wrapper = mount(UserProfileForm, { props: { initialName: 'A', initialEmail: 'a@example.com' } })
+-    await wrapper.get('input[aria-label="Name"]').setValue('123456789012345678901')
+-    expect(wrapper.text()).toContain('Name must be 20 characters or less')
++    await wrapper.get('input[aria-label="Name"]').setValue('1234567890123456789012345678901')
++    expect(wrapper.text()).toContain('Name must be 30 characters or less')
+     expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+   })
+ 

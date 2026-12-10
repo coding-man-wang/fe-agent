@@ -1,0 +1,19 @@
+diff --git a/src/views/OrdersView.vue b/src/views/OrdersView.vue
+index c82a5a5..fe1e4f6 100644
+--- a/src/views/OrdersView.vue
++++ b/src/views/OrdersView.vue
+@@ -1,12 +1,12 @@
+ <script setup lang="ts">
+ import { onMounted, ref } from 'vue'
+-import { listOrders } from '@/api/orders'
++import axios from 'axios'
+ import type { Order } from '@/types/domain'
+ const orders = ref<Order[]>([])
+ const loading = ref(true)
+ const error = ref('')
+ onMounted(async () => {
+-  try { orders.value = await listOrders() }
++  try { orders.value = (await axios.get<Order[]>('/api/orders')).data }
+   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Unable to load orders' }
+   finally { loading.value = false }
+ })

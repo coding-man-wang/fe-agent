@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-018",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/views/OrdersView.vue"
+  ],
+  "useful_context_files": [
+    "src/api/orders.ts",
+    "tests/unit/OrdersView.test.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/views/OrdersView.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "空态、非空、加载、错误互斥"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/OrdersView.test.ts"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-026",
+  "title": "用户空态可复用组件",
+  "category": "production_create",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "新增 src/components/UserEmptyState.vue，空态提示 No users found.，role=status；UserTable 消费该组件，仅无用户时展示，保留原表格列、详情链接与非空行。"
+}

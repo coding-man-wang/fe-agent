@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-031",
+  "title": "分页边界行为已满足",
+  "category": "no_op_minimal",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "确认 PaginationBar 在首页禁用 Previous、末页禁用 Next，中间页能发出 change 事件；已经满足则不修改文件，仅返回依据。"
+}

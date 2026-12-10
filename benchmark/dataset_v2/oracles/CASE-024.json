@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-024",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/stores/users.ts"
+  ],
+  "useful_context_files": [
+    "src/components/PaginationBar.vue",
+    "src/views/UsersView.vue",
+    "src/types/domain.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/stores/users.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "非有限数拒绝",
+    "小数截断与边界 clamp"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/usersStore.test.ts",
+    "tests/unit/PaginationBar.test.ts"
+  ]
+}

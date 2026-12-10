@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-028",
+  "title": "会话状态重置",
+  "category": "multi_task_dependency",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "Session store 提供 resetSession() 将用户名、角色和 authenticated 恢复为初始值；AppHeader 提供 Reset session 按钮调用该方法；权限 computed 随之恢复，保留现有显示。"
+}

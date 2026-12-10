@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-030",
+  "expected_outcome": "no_change",
+  "required_context_files": [
+    "src/stores/users.ts"
+  ],
+  "useful_context_files": [
+    "src/views/UsersView.vue",
+    "src/components/UserFilters.vue",
+    "tests/unit/usersStore.test.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [],
+  "allowed_change_files": [],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "现有筛选已重置页码",
+    "零文件修改"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": []
+}

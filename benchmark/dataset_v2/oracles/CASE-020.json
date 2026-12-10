@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-020",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/router/index.ts",
+    "src/components/AppSidebar.vue",
+    "src/stores/session.ts"
+  ],
+  "useful_context_files": [
+    "src/views/ForbiddenView.vue",
+    "src/main.ts",
+    "src/layouts/AppLayout.vue"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/router/index.ts",
+    "src/components/AppSidebar.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/stores/session.ts",
+    "src/api",
+    "src/mocks",
+    "src/types",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "视图入口和直达路由均受权限约束",
+    "复用既有角色判定"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": []
+}

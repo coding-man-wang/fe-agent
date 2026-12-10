@@ -1,0 +1,23 @@
+diff --git a/src/components/UserProfileForm.vue b/src/components/UserProfileForm.vue
+index 4b5f420..e8303f9 100644
+--- a/src/components/UserProfileForm.vue
++++ b/src/components/UserProfileForm.vue
+@@ -5,7 +5,7 @@ const props = defineProps<{ initialName: string; initialEmail: string }>()
+ const emit = defineEmits<{ submit: [payload: { name: string; email: string }] }>()
+ const name = ref(props.initialName)
+ const email = ref(props.initialEmail)
+-const nameError = computed(() => !name.value.trim() ? 'Name is required' : name.value.length > 20 ? 'Name must be 20 characters or less' : '')
++const nameError = computed(() => !name.value.trim() ? 'Name is required' : name.value.length < 2 ? 'Name must be at least 2 characters' : name.value.length > 20 ? 'Name must be 20 characters or less' : '')
+ const emailError = computed(() => /.+@.+\..+/.test(email.value) ? '' : 'Enter a valid email')
+ const valid = computed(() => !nameError.value && !emailError.value)
+ function submit() { if (valid.value) emit('submit', { name: name.value.trim(), email: email.value.trim() }) }
+diff --git a/tests/unit/CASE-017.test.ts b/tests/unit/CASE-017.test.ts
+new file mode 100644
+index 0000000..5ff02ce
+--- /dev/null
++++ b/tests/unit/CASE-017.test.ts
+@@ -0,0 +1,4 @@
++import { mount } from '@vue/test-utils'
++import { it,expect } from 'vitest'
++import Form from '@/components/UserProfileForm.vue'
++it('one character is invalid',()=>{const w=mount(Form,{props:{initialName:'Z',initialEmail:'a@example.com'}});expect(w.get('button').attributes('disabled')).toBeDefined();w.unmount()})

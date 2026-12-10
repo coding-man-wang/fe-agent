@@ -1,0 +1,22 @@
+diff --git a/src/stores/session.ts b/src/stores/session.ts
+index 0da7c4f..16dcb68 100644
+--- a/src/stores/session.ts
++++ b/src/stores/session.ts
+@@ -6,6 +6,6 @@ export const useSessionStore = defineStore('session', () => {
+   const userName = ref('Benchmark Admin')
+   const role = ref<Role>('admin')
+   const authenticated = ref(true)
+-  const canManageUsers = computed(() => role.value === 'admin')
++  const canManageUsers = computed(() => role.value === 'admin' || role.value === 'operator')
+   return { userName, role, authenticated, canManageUsers }
+ })
+diff --git a/tests/unit/CASE-032.test.ts b/tests/unit/CASE-032.test.ts
+new file mode 100644
+index 0000000..22ac30a
+--- /dev/null
++++ b/tests/unit/CASE-032.test.ts
+@@ -0,0 +1,4 @@
++import { it,expect } from 'vitest'
++import { createPinia,setActivePinia } from 'pinia'
++import { useSessionStore } from '@/stores/session'
++it('operator can manage users',()=>{setActivePinia(createPinia());const s=useSessionStore();s.role='operator';expect(s.canManageUsers).toBe(true)})

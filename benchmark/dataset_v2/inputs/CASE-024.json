@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-024",
+  "title": "分页非法输入保护",
+  "category": "bug_fix",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "setPage 对 NaN/Infinity/-Infinity 保持当前页不变；有限小数截断为整数，然后按 [1,totalPages] clamp。保持筛选和总页数语义。"
+}

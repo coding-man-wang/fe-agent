@@ -1,0 +1,38 @@
+diff --git a/src/stores/users.ts b/src/stores/users.ts
+index eaea79b..552d041 100644
+--- a/src/stores/users.ts
++++ b/src/stores/users.ts
+@@ -14,18 +14,21 @@ export const useUsersStore = defineStore('users', () => {
+   const pageSize = ref(10)
+   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+ 
++  let generation = 0
+   async function fetchUsers() {
++    const id = ++generation
+     loading.value = true
+     error.value = ''
+     try {
+       const query: UserQuery = { keyword: keyword.value, status: status.value, page: page.value, pageSize: pageSize.value }
+       const result = await listUsers(query)
++      if (id !== generation) return
+       items.value = result.items
+       total.value = result.total
+     } catch (cause) {
+       error.value = cause instanceof Error ? cause.message : 'Unknown error'
+     } finally {
+-      loading.value = false
++      if (id === generation) loading.value = false
+     }
+   }
+ 
+diff --git a/tests/unit/CASE-021.test.ts b/tests/unit/CASE-021.test.ts
+new file mode 100644
+index 0000000..6aed3e1
+--- /dev/null
++++ b/tests/unit/CASE-021.test.ts
+@@ -0,0 +1,5 @@
++import { it,expect,vi } from 'vitest'
++import { createPinia,setActivePinia } from 'pinia'
++import { useUsersStore } from '@/stores/users'
++vi.mock('@/api/users',()=>({listUsers:vi.fn().mockResolvedValue({items:[],total:0,page:1,pageSize:10})}))
++it('finishes latest successful fetch',async()=>{setActivePinia(createPinia());const s=useUsersStore();await s.fetchUsers();expect(s.loading).toBe(false);expect(s.error).toBe('')})

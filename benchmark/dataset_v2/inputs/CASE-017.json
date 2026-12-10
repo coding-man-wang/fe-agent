@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-017",
+  "title": "姓名最短长度",
+  "category": "single_file_change",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "用户资料表单姓名去掉首尾空格后至少2字符；保留必填、20字符上限及 email 校验；合法提交仍去掉首尾空格。"
+}

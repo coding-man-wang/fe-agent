@@ -1,0 +1,12 @@
+diff --git a/src/stores/users.ts b/src/stores/users.ts
+index eaea79b..24e0f6c 100644
+--- a/src/stores/users.ts
++++ b/src/stores/users.ts
+@@ -31,7 +31,6 @@ export const useUsersStore = defineStore('users', () => {
+ 
+   function setKeyword(value: string) {
+     keyword.value = value
+-    page.value = 1
+   }
+ 
+   function setStatus(value: UserStatus | 'all') {

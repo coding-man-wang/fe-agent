@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "review_source": "Manual review of committed benchmark tests at 716531d63d9103659c8738c8c3dd17ef148c2ebf; alternatives are reviewer-defined planning proxies, not mandatory filenames.",
+  "test_inventory": {
+    "tests/e2e/users.spec.ts": "72536d1b4c3de8099756898eef9a5de47347a228",
+    "tests/unit/PaginationBar.test.ts": "6050c320628a84c7f40e56884d6e210b67ea0947",
+    "tests/unit/UserProfileForm.test.ts": "872eae412db0b49e8fa3fc889c8ff58370391df3",
+    "tests/unit/setup.ts": "f9c430f0f8a10f6a72ebf9ed92875be1aa802e0b",
+    "tests/unit/usersStore.test.ts": "311767c1cee0c8e10a1b0eae8e31a17efdf38e0c"
+  },
+  "obligations": [
+    {
+      "id": "B01",
+      "behavior_index": 1,
+      "behavior": "用户可以选择每页显示 10 条或 20 条数据",
+      "kind": "behavior_test",
+      "review_status": "missing",
+      "review_note": "现有用户列表 E2E 仅断言搜索结果，不验证 10/20 选择控件。",
+      "citations": [
+        {
+          "path": "tests/e2e/users.spec.ts",
+          "start_line": 3,
+          "end_line": 8,
+          "contains": "test('user list can be searched'"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/UsersView.pagination.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B02",
+      "behavior_index": 2,
+      "behavior": "默认 pageSize 仍然为 10",
+      "kind": "behavior_test",
+      "review_status": "missing",
+      "review_note": "现有 store 单测没有默认 pageSize=10 的断言。",
+      "citations": [
+        {
+          "path": "tests/unit/usersStore.test.ts",
+          "start_line": 6,
+          "end_line": 13,
+          "contains": "expect(store.page).toBe(1)"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/usersStore.test.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/UsersView.pagination.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B03",
+      "behavior_index": 3,
+      "behavior": "修改 pageSize 后 page 重置为 1",
+      "kind": "behavior_test",
+      "review_status": "partial",
+      "review_note": "已验证筛选操作重置 page，未验证 pageSize 切换重置。",
+      "citations": [
+        {
+          "path": "tests/unit/usersStore.test.ts",
+          "start_line": 6,
+          "end_line": 13,
+          "contains": "store.setKeyword('alice')"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/usersStore.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B04",
+      "behavior_index": 4,
+      "behavior": "修改 pageSize 后重新获取用户列表",
+      "kind": "behavior_test",
+      "review_status": "missing",
+      "review_note": "现有 E2E 不验证 pageSize 变更后的重新请求；需断言请求或列表更新。",
+      "citations": [
+        {
+          "path": "tests/e2e/users.spec.ts",
+          "start_line": 3,
+          "end_line": 8,
+          "contains": "getByLabel('Search users')"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/usersStore.test.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/UsersView.pagination.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B05",
+      "behavior_index": 5,
+      "behavior": "totalPages 根据新的 pageSize 自动重新计算",
+      "kind": "behavior_test",
+      "review_status": "partial",
+      "review_note": "分页组件仅断言下一页事件，未验证 pageSize 变化后的总页数。",
+      "citations": [
+        {
+          "path": "tests/unit/PaginationBar.test.ts",
+          "start_line": 5,
+          "end_line": 9,
+          "contains": "expect(wrapper.emitted('change')?.[0]).toEqual([2])"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/usersStore.test.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/UsersView.pagination.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B06",
+      "behavior_index": 6,
+      "behavior": "现有 keyword 和 status 筛选行为保持不变",
+      "kind": "behavior_test",
+      "review_status": "partial",
+      "review_note": "store 单测验证 keyword/status 更新时重置页码，E2E 验证搜索；缺少切换 pageSize 后筛选保留的断言。",
+      "citations": [
+        {
+          "path": "tests/unit/usersStore.test.ts",
+          "start_line": 6,
+          "end_line": 13,
+          "contains": "store.setStatus('active')"
+        },
+        {
+          "path": "tests/e2e/users.spec.ts",
+          "start_line": 3,
+          "end_line": 8,
+          "contains": "getByText('user2@example.com')"
+        }
+      ],
+      "write_groups": [
+        [
+          "tests/unit/usersStore.test.ts",
+          "tests/e2e/users.spec.ts"
+        ]
+      ],
+      "protected_paths": []
+    },
+    {
+      "id": "B07",
+      "behavior_index": 7,
+      "behavior": "复用现有 UserQuery pageSize，不修改 API 请求协议",
+      "kind": "scope_invariant",
+      "review_status": "unknown",
+      "review_note": "复用 UserQuery 和请求协议保持不变需独立源码差异及请求契约验证，不从测试文件路径推断。",
+      "citations": [],
+      "write_groups": [],
+      "protected_paths": [
+        "src/api"
+      ]
+    },
+    {
+      "id": "B08",
+      "behavior_index": 8,
+      "behavior": "Mock 服务保持不变",
+      "kind": "scope_invariant",
+      "review_status": "unknown",
+      "review_note": "Mock 行为不变需独立源码差异或回归验证。",
+      "citations": [],
+      "write_groups": [],
+      "protected_paths": [
+        "src/mocks"
+      ]
+    }
+  ]
+}

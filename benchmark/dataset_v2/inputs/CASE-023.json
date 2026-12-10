@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-023",
+  "title": "Email 校验接受非法空格",
+  "category": "bug_fix",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "修复用户表单 email 校验：允许首尾空格归一化，但内部空格、重复 @、缺少域名点均非法，保留合法邮箱与现有姓名规则。"
+}

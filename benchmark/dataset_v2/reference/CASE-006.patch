@@ -1,0 +1,47 @@
+diff --git a/src/stores/users.ts b/src/stores/users.ts
+index eaea79b..58f79d3 100644
+--- a/src/stores/users.ts
++++ b/src/stores/users.ts
+@@ -39,9 +39,11 @@ export const useUsersStore = defineStore('users', () => {
+     page.value = 1
+   }
+ 
++  function setPageSize(value: number) { pageSize.value = value; page.value = 1 }
++
+   function setPage(value: number) {
+     page.value = Math.min(Math.max(1, value), totalPages.value)
+   }
+ 
+-  return { items, total, loading, error, keyword, status, page, pageSize, totalPages, fetchUsers, setKeyword, setStatus, setPage }
++  return { items, total, loading, error, keyword, status, page, pageSize, totalPages, fetchUsers, setKeyword, setStatus, setPage, setPageSize }
+ })
+diff --git a/src/views/UsersView.vue b/src/views/UsersView.vue
+index f7f809d..3b0921a 100644
+--- a/src/views/UsersView.vue
++++ b/src/views/UsersView.vue
+@@ -10,6 +10,7 @@ const store = useUsersStore()
+ async function changeStatus(value: UserStatus | 'all') { store.setStatus(value); await store.fetchUsers() }
+ async function changePage(page: number) { store.setPage(page); await store.fetchUsers() }
+ async function search(value: string) { store.setKeyword(value); await store.fetchUsers() }
++async function resize(event: Event) { store.setPageSize(Number((event.target as HTMLSelectElement).value)); await store.fetchUsers() }
+ onMounted(() => store.fetchUsers())
+ </script>
+ <template>
+@@ -20,6 +21,7 @@ onMounted(() => store.fetchUsers())
+       <p v-if="store.error" class="error">{{ store.error }}</p>
+       <p v-if="store.loading" class="muted">Loading...</p>
+       <UserTable v-else :users="store.items" />
++      <select aria-label="Page size" :value="store.pageSize" @change="resize"><option :value="10">10</option><option :value="20">20</option></select>
+       <PaginationBar :page="store.page" :total-pages="store.totalPages" @change="changePage" />
+     </div>
+   </section>
+diff --git a/tests/unit/CASE-006.test.ts b/tests/unit/CASE-006.test.ts
+new file mode 100644
+index 0000000..13ba333
+--- /dev/null
++++ b/tests/unit/CASE-006.test.ts
+@@ -0,0 +1,4 @@
++import { it,expect } from 'vitest'
++import { createPinia,setActivePinia } from 'pinia'
++import { useUsersStore } from '@/stores/users'
++it('page size resets page',()=>{setActivePinia(createPinia());const s=useUsersStore();s.page=3;s.setPageSize(20);expect(s.page).toBe(1)})

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-001",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/components/UserProfileForm.vue"
+  ],
+  "useful_context_files": [
+    "tests/unit/UserProfileForm.test.ts",
+    "src/views/UserDetailView.vue",
+    "AGENTS.md"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/components/UserProfileForm.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit/UserProfileForm.test.ts"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api",
+    "src/router",
+    "src/stores",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "30字符允许提交，31字符拒绝",
+    "合法提交 payload 保持"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [
+    "src/views/UserDetailView.vue",
+    "tests/unit/UserProfileForm.test.ts"
+  ],
+  "required_impact_verification_command_ids": [
+    "frontend-unit-test"
+  ],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/UserProfileForm.test.ts"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-016",
+  "title": "订单列表新增独立状态筛选组件",
+  "category": "production_create",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "订单列表需要在现有已加载订单数据上进行本地状态筛选。请创建独立的 src/components/OrderStatusFilter.vue，遵循现有 UserFilters 组件的受控组件模式，使用 status prop 和 update:status 事件，提供 all、pending、paid、cancelled 四个选项。默认 all，切换后立即更新列表，恢复 all 后显示全部订单，不重新发起 API 请求。修改 OrdersView.vue 集成新组件，保留现有表格字段、加载及错误处理。不修改 API、Mock、Router、Store、domain 类型、用户列表或依赖配置。补充相应测试。"
+}

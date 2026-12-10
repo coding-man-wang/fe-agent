@@ -1,0 +1,19 @@
+diff --git a/src/api/users.ts b/src/api/users.ts
+index 0ef420b..2c00f91 100644
+--- a/src/api/users.ts
++++ b/src/api/users.ts
+@@ -11,5 +11,5 @@ export function listUsers(query: UserQuery): Promise<PageResult<User>> {
+ 
+ export function getUser(id: string): Promise<User> {
+   if (useMock) return mockGetUser(id)
+-  return request<User>({ method: 'GET', url: `/users/${id}` })
++  return request<User>({ method: 'GET', url: `/users/${encodeURIComponent(id)}` })
+ }
+diff --git a/tests/unit/CASE-033.test.ts b/tests/unit/CASE-033.test.ts
+new file mode 100644
+index 0000000..c8eabe9
+--- /dev/null
++++ b/tests/unit/CASE-033.test.ts
+@@ -0,0 +1,2 @@
++import { it,expect,vi } from 'vitest'
++it('normal remote ID uses shared client',async()=>{vi.stubEnv('VITE_API_MODE','remote');vi.resetModules();const request=vi.fn().mockResolvedValue({});vi.doMock('@/api/requestClient',()=>({request}));try{const {getUser}=await import('@/api/users');await getUser('U001');expect(request).toHaveBeenCalledWith({method:'GET',url:'/users/U001'})}finally{vi.unstubAllEnvs();vi.doUnmock('@/api/requestClient');vi.resetModules()}})

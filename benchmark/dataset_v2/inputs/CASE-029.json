@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-029",
+  "title": "用户搜索复用防抖能力",
+  "category": "multi_task_dependency",
+  "difficulty": "hard",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "用户搜索输入立即回显，停止输入300ms后才更新 keyword、重置 page 并发起一次请求；连续输入只查询最后值。复用 useUserSearch 与 useDebouncedValue，不修改 Store/API/Mock。"
+}

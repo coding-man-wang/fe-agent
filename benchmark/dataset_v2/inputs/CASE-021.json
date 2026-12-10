@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-021",
+  "title": "用户请求竞态修复",
+  "category": "bug_fix",
+  "difficulty": "hard",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "快速切换查询时只允许最后发起的请求更新 items、total、error、loading。旧请求后返回或失败均不得覆盖新请求状态。保留 Store 公共 API 与请求层。"
+}

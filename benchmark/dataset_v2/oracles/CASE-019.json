@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-019",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue"
+  ],
+  "useful_context_files": [
+    "src/components/UserFilters.vue",
+    "src/components/PaginationBar.vue",
+    "src/api/users.ts",
+    "src/types/domain.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api",
+    "src/mocks",
+    "src/router",
+    "src/components/UserFilters.vue",
+    "src/components/PaginationBar.vue",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "Store 与 View 协作",
+    "保留 pageSize 并只重载一次"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/usersStore.test.ts"
+  ]
+}

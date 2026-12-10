@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-021",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/stores/users.ts",
+    "src/api/users.ts"
+  ],
+  "useful_context_files": [
+    "src/views/UsersView.vue",
+    "src/types/domain.ts",
+    "src/mocks/service.ts",
+    "src/composables/useUserSearch.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/stores/users.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api",
+    "src/router",
+    "src/mocks",
+    "src/types",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "旧成功不覆盖新状态",
+    "旧失败不污染新 error",
+    "loading 对应最后请求"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/usersStore.test.ts"
+  ]
+}

@@ -1,0 +1,34 @@
+diff --git a/src/components/UserEmptyState.vue b/src/components/UserEmptyState.vue
+new file mode 100644
+index 0000000..9229a8b
+--- /dev/null
++++ b/src/components/UserEmptyState.vue
+@@ -0,0 +1 @@
++<template><p class="muted" role="status">No users found.</p></template>
+diff --git a/src/components/UserTable.vue b/src/components/UserTable.vue
+index 2602b91..4948715 100644
+--- a/src/components/UserTable.vue
++++ b/src/components/UserTable.vue
+@@ -1,4 +1,5 @@
+ <script setup lang="ts">
++import UserEmptyState from './UserEmptyState.vue'
+ import type { User } from '@/types/domain'
+ defineProps<{ users: User[] }>()
+ </script>
+@@ -12,5 +13,5 @@ defineProps<{ users: User[] }>()
+       </tr>
+     </tbody>
+   </table>
+-  <p v-if="users.length === 0" class="muted">No users found.</p>
++  <UserEmptyState v-if="users.length === 0" />
+ </template>
+diff --git a/tests/unit/CASE-026.test.ts b/tests/unit/CASE-026.test.ts
+new file mode 100644
+index 0000000..d644797
+--- /dev/null
++++ b/tests/unit/CASE-026.test.ts
+@@ -0,0 +1,4 @@
++import { mount } from '@vue/test-utils'
++import { it,expect } from 'vitest'
++import Empty from '@/components/UserEmptyState.vue'
++it('empty message',()=>{const w=mount(Empty);expect(w.text()).toContain('No users found.');w.unmount()})

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-005",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/views/OrdersView.vue",
+    "src/api/orders.ts",
+    "src/mocks/service.ts"
+  ],
+  "useful_context_files": [
+    "src/types/domain.ts",
+    "src/mocks/database.ts",
+    "src/api/requestClient.ts",
+    "src/api/users.ts",
+    "src/router/index.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/views/OrdersView.vue",
+    "src/api/orders.ts",
+    "src/mocks/service.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit",
+    "tests/e2e"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/types/domain.ts",
+    "src/mocks/database.ts",
+    "src/router",
+    "src/stores/users.ts",
+    "src/views/UsersView.vue",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "切换状态重新请求",
+    "Mock 返回对应数据",
+    "Remote 通过 params.status 传递"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [
+    "src/router/index.ts"
+  ],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/OrdersView.test.ts"
+  ]
+}

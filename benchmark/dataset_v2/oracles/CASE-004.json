@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-004",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/types/domain.ts",
+    "src/components/UserFilters.vue",
+    "src/mocks/database.ts"
+  ],
+  "useful_context_files": [
+    "src/mocks/service.ts",
+    "src/stores/users.ts",
+    "src/views/UsersView.vue",
+    "src/api/users.ts",
+    "tests/unit/usersStore.test.ts",
+    "tests/e2e/users.spec.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/types/domain.ts",
+    "src/components/UserFilters.vue",
+    "src/mocks/database.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit/usersStore.test.ts",
+    "tests/e2e/users.spec.ts",
+    "tests/unit/CASE-004.test.ts"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/api/users.ts",
+    "src/router",
+    "src/components/PaginationBar.vue",
+    "src/stores/users.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "四种筛选选项",
+    "Pending Mock 数据与通用筛选兼容"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue",
+    "src/api/users.ts",
+    "src/mocks/service.ts",
+    "tests/unit/usersStore.test.ts"
+  ],
+  "required_impact_verification_command_ids": [
+    "frontend-unit-test"
+  ],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/usersStore.test.ts",
+    "tests/e2e/users.spec.ts"
+  ]
+}

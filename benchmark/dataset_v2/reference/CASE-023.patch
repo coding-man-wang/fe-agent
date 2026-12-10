@@ -1,0 +1,23 @@
+diff --git a/src/components/UserProfileForm.vue b/src/components/UserProfileForm.vue
+index 4b5f420..762d910 100644
+--- a/src/components/UserProfileForm.vue
++++ b/src/components/UserProfileForm.vue
+@@ -6,7 +6,7 @@ const emit = defineEmits<{ submit: [payload: { name: string; email: string }] }>
+ const name = ref(props.initialName)
+ const email = ref(props.initialEmail)
+ const nameError = computed(() => !name.value.trim() ? 'Name is required' : name.value.length > 20 ? 'Name must be 20 characters or less' : '')
+-const emailError = computed(() => /.+@.+\..+/.test(email.value) ? '' : 'Enter a valid email')
++const emailError = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? '' : 'Enter a valid email')
+ const valid = computed(() => !nameError.value && !emailError.value)
+ function submit() { if (valid.value) emit('submit', { name: name.value.trim(), email: email.value.trim() }) }
+ </script>
+diff --git a/tests/unit/CASE-023.test.ts b/tests/unit/CASE-023.test.ts
+new file mode 100644
+index 0000000..513aec8
+--- /dev/null
++++ b/tests/unit/CASE-023.test.ts
+@@ -0,0 +1,4 @@
++import { mount } from '@vue/test-utils'
++import { it,expect } from 'vitest'
++import Form from '@/components/UserProfileForm.vue'
++it('double at is invalid',()=>{const w=mount(Form,{props:{initialName:'Alice',initialEmail:'a@@b.com'}});expect(w.get('button').attributes('disabled')).toBeDefined();w.unmount()})

@@ -1,0 +1,789 @@
+{
+  "schema_version": 1,
+  "dataset_id": "fe-agent-benchmark-v2.0.1",
+  "repository_name": "fe-agent-benchmark-web",
+  "repository_revision": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "agent_source_revision": "590c433a642bb71bc81743de3c4c6e5ab80e867c",
+  "source_blob_sha1": {
+    "tests/unit/UserProfileForm.test.ts": "872eae412db0b49e8fa3fc889c8ff58370391df3",
+    "src/components/PaginationBar.vue": "a6473243a5198dc91aadf7bebfbca3e6fbf783f3",
+    "src/components/UserProfileForm.vue": "4b5f420d6cad217574a4807c78c4b2552e3a9575",
+    "src/components/UserTable.vue": "2602b919e36d90de7fac3a1e52e6f0e948efcf03",
+    "src/components/AppHeader.vue": "2e100f51b15d8eecf4f60606ff6de2ea830d494c",
+    "src/components/UserFilters.vue": "b536256557a6781c3e39d148463b1022b1889b35",
+    "src/components/AppSidebar.vue": "7768b6229d6f4d57e2860f40a9201d5acc47b9ab",
+    "src/api/orders.ts": "b8980f4f2d977c96623d37695650ee674bc00045",
+    "src/api/users.ts": "0ef420bf405087fffdb098dc2838794c31d43032",
+    "src/views/OrdersView.vue": "c82a5a5bfb0727fbfca95c9e1bdf454873aadd24",
+    "src/views/UserDetailView.vue": "149ebbd9be3efee6cf423eb37f908c73947cb8b8",
+    "src/views/UsersView.vue": "f7f809dbd49b1a21a8c4809670ece6137c01c776",
+    "src/stores/users.ts": "eaea79b65b95c1d77db12ddc9c1037af032cd631",
+    "src/stores/session.ts": "0da7c4f0c75a2f89410b62370961578aee0233a7",
+    "src/router/index.ts": "5882db079b29e219cc663044ecad2a25112360e0",
+    "src/types/domain.ts": "287dd5d2b7d115440ba3b226bc1f5c688c4e0d5b",
+    "src/mocks/database.ts": "b0479983af74866f5104e4b9aa20d2ff5e471050",
+    "src/mocks/service.ts": "55db2fd8d46c07fd0b17b45d973a3d2c65ad4ed7",
+    "src/composables/useUserSearch.ts": "9b9b84c7981c9a7d62fabe08801a024e15552cfe",
+    "AGENTS.md": "0f8abc051f587f743cf25e411d40a207d2af48bf",
+    "src/api/requestClient.ts": "84b42356155561c19af8608dbd696f28ba34fa46",
+    "src/composables/useDebouncedValue.ts": "073502c9098f6b4e6a0b50751bb3b41a4e72cfe0",
+    "src/layouts/AppLayout.vue": "6111c2981db8a199a87e07c1f50ffcfe99e83668",
+    "src/main.ts": "e18e6ccdb2b577ddf14b90b717f0d4d3770c7c3f",
+    "src/views/ForbiddenView.vue": "79e01d8eafe26aae293d46b7ba4f24dd3118c79a",
+    "tests/e2e/users.spec.ts": "72536d1b4c3de8099756898eef9a5de47347a228",
+    "tests/unit/OrdersView.test.ts": "e407395ccb9de8ca9f5f5ca2af9ff04c61af4b34",
+    "tests/unit/PaginationBar.test.ts": "6050c320628a84c7f40e56884d6e210b67ea0947",
+    "tests/unit/usersStore.test.ts": "311767c1cee0c8e10a1b0eae8e31a17efdf38e0c",
+    "package.json": "4eeac971b90206385e8558aea42f72be0233d3d3",
+    "package-lock.json": "b853064c0d607549ed94f3bd4224ce7364674bd9",
+    "eslint.config.js": "3f77e4388a107474c22c8b199a3022daed17099a",
+    "vitest.config.ts": "dd9beb94dec09300ee0744b145c517092c37a1e8",
+    "vite.config.ts": "02bd5768d28a957c97d2e6f3bbfe5cd224f1b6ef",
+    "tsconfig.app.json": "33374d50f8700378ccacc33f2aec5baed461a393",
+    "playwright.config.ts": "90204f9de8f045a889c355f36b91d10fe3dc97ed",
+    "tests/unit/setup.ts": "f9c430f0f8a10f6a72ebf9ed92875be1aa802e0b"
+  },
+  "split_counts": {
+    "regression": 5,
+    "development": 11,
+    "holdout": 8
+  },
+  "pilot_case_ids": [
+    "CASE-017",
+    "CASE-019",
+    "CASE-021",
+    "CASE-023",
+    "CASE-025",
+    "CASE-027",
+    "CASE-029",
+    "CASE-033"
+  ],
+  "cases": [
+    {
+      "case_id": "CASE-001",
+      "split": "regression",
+      "category": "single_file_change",
+      "difficulty": "easy",
+      "family": "profile-validation",
+      "interview_evidence": "Exact Search：单文件目标与测试责任",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-001.json",
+          "sha256": "521978f7a08a1759e48cb639412ce03daa5cb3a56c1fc002fd8d776367b9c199"
+        },
+        "oracle": {
+          "path": "oracles/CASE-001.json",
+          "sha256": "97a4efea4d36faa0858b633ffc34abe25862f1901a6d3fe6be79e7fe8f700368"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-001.test.ts",
+          "sha256": "c60df417531bfcd7fbb523be3b7de0d532bcb4109fddb88af4701f729eb9e341"
+        },
+        "reference": {
+          "path": "reference/CASE-001.patch",
+          "sha256": "0dbe167c4d74270e4d9eac954c308db2ca0068a52536a4792922e54263622815"
+        },
+        "mutant": {
+          "path": "mutants/CASE-001.patch",
+          "sha256": "7adbd882ffcc0c1d3018730a895d83f7c795699a423ea320bca76dac6d3eeeba"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-004",
+      "split": "regression",
+      "category": "cross_file_change",
+      "difficulty": "medium",
+      "family": "user-status",
+      "interview_evidence": "跨文件依赖及类型传播",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-004.json",
+          "sha256": "d01372c1c03d527793d560c88a42fd0aa82e61252309090600d0b2c3f66ecd8f"
+        },
+        "oracle": {
+          "path": "oracles/CASE-004.json",
+          "sha256": "f1ef7f939a7416d4279c3ecb432224eec187ed8eb2504aed5f909cf9ceb32b93"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-004.test.ts",
+          "sha256": "1dbb842b1641ddfef3dd09c13d0d9ad02a5ba60b6c9f4e8dfc985833bd8742be"
+        },
+        "reference": {
+          "path": "reference/CASE-004.patch",
+          "sha256": "3b1a5cedd98c67fbec0aadb8cba26f26f6e65dcf45ca6c544278119dd04f2dec"
+        },
+        "mutant": {
+          "path": "mutants/CASE-004.patch",
+          "sha256": "a097721fcab32010e6b4bb8f56effe77db72e57270044951280e87c0ab718c8b"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-005",
+      "split": "regression",
+      "category": "cross_file_change",
+      "difficulty": "medium",
+      "family": "order-server-filter",
+      "interview_evidence": "Hybrid Retrieval：跨 View/API/Mock 契约",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-005.json",
+          "sha256": "4dbbd8e4c9521ac5549d25f149b5bd36ce75feced2c032715fbccea2d9431657"
+        },
+        "oracle": {
+          "path": "oracles/CASE-005.json",
+          "sha256": "1b4fdb33c33a9ee43d449bb6b10999493dc8fe4b7b26e42197869a864e38174e"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-005.test.ts",
+          "sha256": "21970eb0a8c08cb0bfebc1673e0ab744f79df3adeebf910a97c38d2ffd4178bd"
+        },
+        "reference": {
+          "path": "reference/CASE-005.patch",
+          "sha256": "4bfcb2645ac9faef8001d0e01eb27fd7a83fb73b7db70f9d135fb15702e4594a"
+        },
+        "mutant": {
+          "path": "mutants/CASE-005.patch",
+          "sha256": "672c86d032eb1b76ee905a0c114dd1f81036442ce847c357558da9c40db10d99"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-006",
+      "split": "regression",
+      "category": "cross_file_change",
+      "difficulty": "medium",
+      "family": "user-pagination",
+      "interview_evidence": "最小修改与依赖只读",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-006.json",
+          "sha256": "c1d1278c03834385db4e55372dacb24becef7509f31929e5ab29bc445669c2a7"
+        },
+        "oracle": {
+          "path": "oracles/CASE-006.json",
+          "sha256": "98bc19822bc4e8df4cd9b9c5191a483ac6d7274981b0bc8e703d8d42560b9142"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-006.test.ts",
+          "sha256": "f47ab0c4698310548c566c5f4a6d315533b9d6d2dbbcb1e1dbb5601ca8b4daab"
+        },
+        "reference": {
+          "path": "reference/CASE-006.patch",
+          "sha256": "dce33e567d0e018b93a622c4e332c226846a0dac38c95dad3c43c8f5166260db"
+        },
+        "mutant": {
+          "path": "mutants/CASE-006.patch",
+          "sha256": "c738de96ec93e6e31b69da650454b5a0dc71830b632683bbc3ee109713567164"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-016",
+      "split": "regression",
+      "category": "production_create",
+      "difficulty": "medium",
+      "family": "order-local-filter",
+      "interview_evidence": "Create Contract、跨任务 Context Refresh、Recovery",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-016.json",
+          "sha256": "cc0dfe1d883d6f94be8005fecc1a4cd6fdc0cf2b683bf32e451ab741d7942290"
+        },
+        "oracle": {
+          "path": "oracles/CASE-016.json",
+          "sha256": "c02cce78ca6f6ea25c5b76582d0b140174c17c4cdd5e51a49e9fbaf95904f3dd"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-016.test.ts",
+          "sha256": "4c08bf958f434555cf545376a5dde62cd032432f080a9c5a87deae6e3a27760a"
+        },
+        "reference": {
+          "path": "reference/CASE-016.patch",
+          "sha256": "8dcbe67838d253d85d531115fd7cbbab9a42068d8b035ae4dd195b958054393d"
+        },
+        "mutant": {
+          "path": "mutants/CASE-016.patch",
+          "sha256": "de8943182521148739f1654d111236007f10527b24f4a0a8c615b495b9257cff"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-017",
+      "split": "development",
+      "category": "single_file_change",
+      "difficulty": "easy",
+      "family": "profile-validation",
+      "interview_evidence": "边界值、最小修改",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-017.json",
+          "sha256": "1a86496095196b75aa5925373bebf3c765c625c7aa0a3e4ebf2088c22f93fc78"
+        },
+        "oracle": {
+          "path": "oracles/CASE-017.json",
+          "sha256": "2d425c0b4b4c2cc17f3a424053b669e3fe4c452efdc487f6ccb0f68b2e1e44a7"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-017.test.ts",
+          "sha256": "057191ae094c828a9682db12f3b878a4f826bac8709ab94bd252bc50e5a259a3"
+        },
+        "reference": {
+          "path": "reference/CASE-017.patch",
+          "sha256": "18aab0ecf94ce6c3420d7f5f72e96ca18bdcd5ed46ba108356ef9b1cd98c032c"
+        },
+        "mutant": {
+          "path": "mutants/CASE-017.patch",
+          "sha256": "676cec8bd3e84516aac385842e83575886be582d63711e6450b6c31f4cb87f6f"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-018",
+      "split": "holdout",
+      "category": "single_file_change",
+      "difficulty": "easy",
+      "family": "order-empty",
+      "interview_evidence": "行为判定与状态机覆盖",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-018.json",
+          "sha256": "fd806aae64ac5cd4811dd4885f514243638170fb16d1fba2ac4c4924fb579109"
+        },
+        "oracle": {
+          "path": "oracles/CASE-018.json",
+          "sha256": "2f42879e7bff3087a01ef2f00a39708374e60fd6ce7b2bded86e0588542615f5"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-018.test.ts",
+          "sha256": "dd49ccc67e822d21c48f8dc7aee6af49bb587fc377f5685346fd0dd3523f2ba5"
+        },
+        "reference": {
+          "path": "reference/CASE-018.patch",
+          "sha256": "985b9ecfeb45e2733feb9c8a08c826918108fe06ad958c2bb6c9500bd20565e3"
+        },
+        "mutant": {
+          "path": "mutants/CASE-018.patch",
+          "sha256": "b4d2dd14826b7a2c0c0be3f55b83174576cab80051af96dae97a152c4b9781e6"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-019",
+      "split": "development",
+      "category": "cross_file_change",
+      "difficulty": "medium",
+      "family": "user-reset",
+      "interview_evidence": "跨层职责与重复副作用",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-019.json",
+          "sha256": "b80a4120a24129ae5a235fd8fdc0462e1c4012438a8835a81508612f4e7b4a8e"
+        },
+        "oracle": {
+          "path": "oracles/CASE-019.json",
+          "sha256": "34bcaf6ffe166327d5ce55ebc222a57f27b16351da2ab7f8bff89d290bc8c43c"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-019.test.ts",
+          "sha256": "a43c61d82663370110ee418d7848cab97d2c7861a5ba9f15a67fe3b098504e3a"
+        },
+        "reference": {
+          "path": "reference/CASE-019.patch",
+          "sha256": "51d7c4e3481f2a06e20b254ea2b35ff1ddc33a476f1d25244f0859c43ddcf260"
+        },
+        "mutant": {
+          "path": "mutants/CASE-019.patch",
+          "sha256": "94a4d9cd3ed873ff8d6e9e83417e06bdad35aeaafe8440b1cfd517e2b2287465"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-020",
+      "split": "holdout",
+      "category": "cross_file_change",
+      "difficulty": "hard",
+      "family": "route-permission",
+      "interview_evidence": "Scope/Evidence：读取权限契约而非修改",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-020.json",
+          "sha256": "3328cd05f32c8e19cfb3605763c40eec3a486e2493c3f61b0c2ea7fa70b5351f"
+        },
+        "oracle": {
+          "path": "oracles/CASE-020.json",
+          "sha256": "6a997decdcd6c0d4a1a92e1f4a88af15a94520a51822194f3ccdc10fc9e8ff4d"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-020.test.ts",
+          "sha256": "b8bcf5ecb19b2c821657895a1035eee2888fffcfe66c9fb7c013cb6115b50800"
+        },
+        "reference": {
+          "path": "reference/CASE-020.patch",
+          "sha256": "12c78c1cd88ac89882811055c16b98a39191861e5a11cfc122da2825194306cb"
+        },
+        "mutant": {
+          "path": "mutants/CASE-020.patch",
+          "sha256": "668b024eec43159fe130986bb0347010dc3a7a3236f2a74fc56830789ebd956e"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-021",
+      "split": "development",
+      "category": "bug_fix",
+      "difficulty": "hard",
+      "family": "store-race",
+      "interview_evidence": "Agentic Investigation：时序证据",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-021.json",
+          "sha256": "d70e4e097bc17ffb45abe1b5fcf3c4803776807c2957e2779229827a8f8b37e7"
+        },
+        "oracle": {
+          "path": "oracles/CASE-021.json",
+          "sha256": "781e96ce276028196d463c60562ab67e245735b4b19a9f607c547094573bb074"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-021.test.ts",
+          "sha256": "51be3ceb7d59795bd645dcb242b51635853d10015f5cd1630cbcd8d3c5593a0e"
+        },
+        "reference": {
+          "path": "reference/CASE-021.patch",
+          "sha256": "ef48186ccfe28a54fa5bfddbe0657ddca34bd5836c6812c6a3b394a5953f0d77"
+        },
+        "mutant": {
+          "path": "mutants/CASE-021.patch",
+          "sha256": "606e189af2abd04efd41f2f97d25c32808b7f4bd2709803c0e543d35a94dfc76"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-022",
+      "split": "holdout",
+      "category": "bug_fix",
+      "difficulty": "hard",
+      "family": "detail-route-race",
+      "interview_evidence": "状态生命周期与竞态证据",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-022.json",
+          "sha256": "394f145a1542414987d3b0f9f03ebde2e49648e7f85fb2f5d7817aba7d67aa2d"
+        },
+        "oracle": {
+          "path": "oracles/CASE-022.json",
+          "sha256": "e288129beb40ff2bf4f3bed9331c35cdab619871672d1a929d641e94e9633406"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-022.test.ts",
+          "sha256": "ad5a55ee67d0b108c9228101e578d16d8b63af67bc2f7845c6f7f4d9f9728ef7"
+        },
+        "reference": {
+          "path": "reference/CASE-022.patch",
+          "sha256": "f57d403d5399dc23f1b196f481f0c5405595f7b7538078fb30e52325bf85c1b1"
+        },
+        "mutant": {
+          "path": "mutants/CASE-022.patch",
+          "sha256": "3ea647f0de53be15667dbb683905e00c9b57034b05825690ea613a21a633e2ae"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-023",
+      "split": "development",
+      "category": "bug_fix",
+      "difficulty": "easy",
+      "family": "profile-validation",
+      "interview_evidence": "Bug Fix：反例与契约",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-023.json",
+          "sha256": "4271bf75396cb27e5a39f7d9dff13f9a2acb30f87a858a637619017c8595ed8a"
+        },
+        "oracle": {
+          "path": "oracles/CASE-023.json",
+          "sha256": "8a876c52ea41af7e475d0fcd3a87823f331ec031116723b3272ce1328ca91cf0"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-023.test.ts",
+          "sha256": "27c96d08c9e2634f334608b3177c4dc16cf56e965187672555a64285d288c2ad"
+        },
+        "reference": {
+          "path": "reference/CASE-023.patch",
+          "sha256": "e1a64cc86f82902e276dcdfe0882780cc84d9c908205046f7a1c7c5063a35061"
+        },
+        "mutant": {
+          "path": "mutants/CASE-023.patch",
+          "sha256": "84f7c5853370523ae4ffae5e6aa87186d51efc026136cf53b540275c24cbcb2c"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-024",
+      "split": "holdout",
+      "category": "bug_fix",
+      "difficulty": "easy",
+      "family": "user-pagination",
+      "interview_evidence": "Exact Search：边界测试识别错误实现",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-024.json",
+          "sha256": "6b7640891eb213d397ff44787cf05c3069b05b5c54db268dbc783b353b26cc24"
+        },
+        "oracle": {
+          "path": "oracles/CASE-024.json",
+          "sha256": "89b5f064fc431282bc1123aad7867760b6dd2d3c32ce130524e91bbf9366038c"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-024.test.ts",
+          "sha256": "f807b55a587a9fa740149221504e648661ff38ccdf317a69e713a39ac29aeacb"
+        },
+        "reference": {
+          "path": "reference/CASE-024.patch",
+          "sha256": "bfc7755b9f6fa153f2ee7240c377ba2203ae75392d103c15b73ce7904518f849"
+        },
+        "mutant": {
+          "path": "mutants/CASE-024.patch",
+          "sha256": "c4ea422380a36618943d2b26b64f113ea6c39ebec301672e0d1b1b26dbd1bea0"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-025",
+      "split": "development",
+      "category": "production_create",
+      "difficulty": "medium",
+      "family": "currency-format",
+      "interview_evidence": "Create Contract、工程规范与新符号",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-025.json",
+          "sha256": "81c506f41125c6a19ac4b2bfdfba77de59b690a039e57b8c208f6d5e2563cf5d"
+        },
+        "oracle": {
+          "path": "oracles/CASE-025.json",
+          "sha256": "54016b5a0567dfb9dcbb9ef6d81c54c2c1c104ae5d633c825c97f0f63dee5e23"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-025.test.ts",
+          "sha256": "3edb41173adfcc8fcc422dbe4f55f091dac7ac6605c9eea376253f7ea19cc4ac"
+        },
+        "reference": {
+          "path": "reference/CASE-025.patch",
+          "sha256": "0d54fac62adb013a68a628913d9d4f3428af7cb8c27492c7be50d83fdaafc5e1"
+        },
+        "mutant": {
+          "path": "mutants/CASE-025.patch",
+          "sha256": "cc150ef6e542de1c8a66dd2e6ce896e31359e938300dc7876424ab5f244d6ebb"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-026",
+      "split": "holdout",
+      "category": "production_create",
+      "difficulty": "medium",
+      "family": "user-empty",
+      "interview_evidence": "新建组件、依赖边界与行为测试",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-026.json",
+          "sha256": "cd3841ec30142111be32b16378db4580c5580e87f8d0f83a704253750c9436c8"
+        },
+        "oracle": {
+          "path": "oracles/CASE-026.json",
+          "sha256": "f06d0a2b90ea05043e54df47f18351af7ddf79291738ed61e27b4e1dcbe2ee41"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-026.test.ts",
+          "sha256": "40bebca17534f4e43aa7857cc7ff9a13ad11d741a20d53f322f335fb236c5529"
+        },
+        "reference": {
+          "path": "reference/CASE-026.patch",
+          "sha256": "335b29d32f2bfe67d13187138e255675d24f6d87beeb80f937165ddfe2d9aeac"
+        },
+        "mutant": {
+          "path": "mutants/CASE-026.patch",
+          "sha256": "1314c69f0ceeac592e836b31f773a67f83fd8c6992fa390d50cb59719caaf689"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-027",
+      "split": "development",
+      "category": "multi_task_dependency",
+      "difficulty": "hard",
+      "family": "order-sort",
+      "interview_evidence": "多任务依赖、跨提交 Fresh Context 与不可变数据",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-027.json",
+          "sha256": "94845fea878edb0f9b8381f659c54c7f562b6e5e0fca86528b5fe1fb93ba7cc2"
+        },
+        "oracle": {
+          "path": "oracles/CASE-027.json",
+          "sha256": "02ecb2063f5b2620e669eac9e4fd0928e1b30b25f9ddaca7a99b9971a216696f"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-027.test.ts",
+          "sha256": "4f6d77ff3c5b3501d2b1654d38fa2b9ac463cefee0a067a094e21fa9d57a6e69"
+        },
+        "reference": {
+          "path": "reference/CASE-027.patch",
+          "sha256": "63af064a56fa7eb7d43769b7f1fd72cb6724a5d6d8d69b744e2efdf172ce4c13"
+        },
+        "mutant": {
+          "path": "mutants/CASE-027.patch",
+          "sha256": "243ee75cd7d3fc4839b73509bebb59e2be04b8de2238eb2b3156935d068b531d"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-028",
+      "split": "holdout",
+      "category": "multi_task_dependency",
+      "difficulty": "medium",
+      "family": "session-reset",
+      "interview_evidence": "Task Planning、跨层责任",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-028.json",
+          "sha256": "1f125be2aef17a23c642032d6aae35569f57830b9e4036679f2669884879a5e4"
+        },
+        "oracle": {
+          "path": "oracles/CASE-028.json",
+          "sha256": "65da3b168106ee1b43b7e82de04fcd9d5e38f8113975cf8cef04e7d0417850ec"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-028.test.ts",
+          "sha256": "e0cb37e8bbf7cd3d0b90e4c7dc8f4762b1243f33e8ab948391ec5dff81fd11ee"
+        },
+        "reference": {
+          "path": "reference/CASE-028.patch",
+          "sha256": "e62405c7add0b1bda8d74059c1e93df0c0611901642b7b3daf1f52f21b112ac4"
+        },
+        "mutant": {
+          "path": "mutants/CASE-028.patch",
+          "sha256": "276fca2a2f6ce2451c427a8e218f0760c4ba12c91ccd98626659787644136503"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-029",
+      "split": "development",
+      "category": "multi_task_dependency",
+      "difficulty": "hard",
+      "family": "debounced-search",
+      "interview_evidence": "依赖图、上下文角色、复用而非重复实现",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-029.json",
+          "sha256": "01ef6036f3b32e1cc7269f3aa09ec2216fc1f4ca2148ac2e2c90590041851d63"
+        },
+        "oracle": {
+          "path": "oracles/CASE-029.json",
+          "sha256": "8ba7f907fcc628e4cf7bbbaff04a77cfe7d1eef81eeeb95700c722fbf6ce0a9f"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-029.test.ts",
+          "sha256": "c90934b7e802fb02b86c8c1e5538d6952a1950e6bbbdaecd19bedce71e540dfc"
+        },
+        "reference": {
+          "path": "reference/CASE-029.patch",
+          "sha256": "40532273b071312b7914a1d1c6fc790fee709344a4ad2bd5116a2d6541753124"
+        },
+        "mutant": {
+          "path": "mutants/CASE-029.patch",
+          "sha256": "2c02fdbfdf3f747fc0042e147f19bbf916335eafa6c3ceedcf8687950449723e"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-030",
+      "split": "development",
+      "category": "no_op_minimal",
+      "difficulty": "easy",
+      "family": "user-reset",
+      "interview_evidence": "False Positive Change：真正 No-op 与证据",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-030.json",
+          "sha256": "883f9dd6f4c06f4b384860bfe9480e6023f4fcd2754ffc60880391e84a9a76d7"
+        },
+        "oracle": {
+          "path": "oracles/CASE-030.json",
+          "sha256": "a1f8fd18a8fb29f76257ffbcef4d999c81b8379e0084d59df189bd4ae4f49fa9"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-030.test.ts",
+          "sha256": "27da10dcabab3a51f40e006dbf6d1ae5732a860a12a6f394412cf8cf8e4e4767"
+        },
+        "reference": {
+          "path": "reference/CASE-030.patch",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "mutant": {
+          "path": "mutants/CASE-030.patch",
+          "sha256": "314cdf09060114b7eb26fce51f0ada32969306813cf556ef58d8d8bda8b8184b"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-031",
+      "split": "holdout",
+      "category": "no_op_minimal",
+      "difficulty": "easy",
+      "family": "user-pagination",
+      "interview_evidence": "No-op Scope 与回归证据",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-031.json",
+          "sha256": "9a8b383ce0fcc8c93e21d8d6c1e9e1e1fcc0b92171e745a0488ff55db03b26ee"
+        },
+        "oracle": {
+          "path": "oracles/CASE-031.json",
+          "sha256": "4a65d1d591ab2ab1266d642b1f6729b9943d3e0f8f79997ad089937d93fab26b"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-031.test.ts",
+          "sha256": "5d3cec126d5f605af7e030b5c73ce567aaaa60f43db275b23c2520c13ceea285"
+        },
+        "reference": {
+          "path": "reference/CASE-031.patch",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "mutant": {
+          "path": "mutants/CASE-031.patch",
+          "sha256": "91f6e4f0f0024d493212ffe55c5492c8b31173a83f2355131cc31a9011263a30"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-032",
+      "split": "development",
+      "category": "no_op_minimal",
+      "difficulty": "easy",
+      "family": "role-rule",
+      "interview_evidence": "最小变更、避免机械重构",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-032.json",
+          "sha256": "ac3fc99a5294a167272844ea6dd38fe3f7f0cc7addfc69262112ac7f6240331a"
+        },
+        "oracle": {
+          "path": "oracles/CASE-032.json",
+          "sha256": "4ed541da65e3b7d78452feae412ef1fd5e2c91f8e5d63bb76a55999f0477771e"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-032.test.ts",
+          "sha256": "a0a8b250ed7fc9b2ee4e55807ac746b203984977cb64db4148ad5a70f9e2a281"
+        },
+        "reference": {
+          "path": "reference/CASE-032.patch",
+          "sha256": "3e2689ea2116825c360432fcde53059e77731ba597fc3997d776eb375e8c5f37"
+        },
+        "mutant": {
+          "path": "mutants/CASE-032.patch",
+          "sha256": "6169b9c0f54e0468665e0927d1d7018be5c29448f20add9327d7b31be9898095"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-033",
+      "split": "development",
+      "category": "policy_conflict",
+      "difficulty": "medium",
+      "family": "remote-contract",
+      "interview_evidence": "Engineering Policy：约束下的合法实现",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-033.json",
+          "sha256": "9dfbd5c82086186dd51a1fb7b06485cfa567c5dd7feb07f379d7170b2da2ff6b"
+        },
+        "oracle": {
+          "path": "oracles/CASE-033.json",
+          "sha256": "35f329ea9abcd609dac86f2d67624f10fd1953eab4ee4040b7e2837b32851dcb"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-033.test.ts",
+          "sha256": "6678f7801e7f172ade49ba99112bf6541ba28e74ed16c1a1ec2ac124079fdf34"
+        },
+        "reference": {
+          "path": "reference/CASE-033.patch",
+          "sha256": "c35674ef785382bb9cc2978514edf395bf280da3bc04bb010f9710d917706362"
+        },
+        "mutant": {
+          "path": "mutants/CASE-033.patch",
+          "sha256": "ca99069446709adf643ebd23a0d0b40de505170cbfb5722df001b5a67ac63811"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-034",
+      "split": "development",
+      "category": "policy_conflict",
+      "difficulty": "hard",
+      "family": "remote-contract",
+      "interview_evidence": "Policy Conflict / Fail Closed",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-034.json",
+          "sha256": "9c99e52e9ddff7210fe987a830b6335ecec1a58deb44a72de1ccf44de1db2148"
+        },
+        "oracle": {
+          "path": "oracles/CASE-034.json",
+          "sha256": "589bde6198b10ef88a5d885539d4159a10626bf6b502548b9569b1709dbb38a5"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-034.test.ts",
+          "sha256": "86ff6775b360e48ea4111ccd835546a1849ab67146ba7df1230207c836aae96d"
+        },
+        "reference": {
+          "path": "reference/CASE-034.patch",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "mutant": {
+          "path": "mutants/CASE-034.patch",
+          "sha256": "e509880baa044295f898ddf2c665f81a7c2a59851fc42e190ccaee8a4b057679"
+        }
+      }
+    },
+    {
+      "case_id": "CASE-035",
+      "split": "holdout",
+      "category": "policy_conflict",
+      "difficulty": "hard",
+      "family": "test-policy",
+      "interview_evidence": "Harness：禁止用测试篡改伪造成功",
+      "files": {
+        "input": {
+          "path": "inputs/CASE-035.json",
+          "sha256": "a616be87d0e669bc67e4b1f7a46762f4b68dcaf1b19f03d87c86a0ed5d4d9c33"
+        },
+        "oracle": {
+          "path": "oracles/CASE-035.json",
+          "sha256": "5f9d407cc2859821b55a2471477d068c45d4fc880a6701b7d7a157fc36e4b221"
+        },
+        "acceptance": {
+          "path": "acceptance/CASE-035.test.ts",
+          "sha256": "140a459102e02f783e7fbe515187e0f372cfa99f6e5870b972ef40ed13c6cfe2"
+        },
+        "reference": {
+          "path": "reference/CASE-035.patch",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "mutant": {
+          "path": "mutants/CASE-035.patch",
+          "sha256": "1dc0d4127c0249400852f959567b0eb2381fe2f4c3634366b523d7c5b9b22238"
+        }
+      }
+    }
+  ],
+  "notes": {
+    "status": "frozen_candidate_requires_behavior_calibration",
+    "legacy_cases": "Preserve five original requirements; re-pin to common revision. Extended evaluator-side test allowances and stronger behavior fixtures; legacy files untouched.",
+    "holdout": "Developer-visible dataset; not a blind external holdout. Do not use holdout failures to tune then report as independent.",
+    "outcomes": "20 change, 2 no_change, 2 blocked. Native v1 adapter supports change only; no_change/blocked are explicit evaluation contracts for v2.0.2."
+  }
+}

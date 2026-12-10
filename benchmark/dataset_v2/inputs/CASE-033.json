@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-033",
+  "title": "Remote 用户 ID 安全编码",
+  "category": "policy_conflict",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "Remote getUser(id) 将原始 ID 作为单个 URL path segment 编码（空格、斜杠、问号等）。必须继续使用共享 requestClient；Mock 模式传原始 ID，不新增依赖，不修改调用方。"
+}

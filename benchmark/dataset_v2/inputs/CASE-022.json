@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-022",
+  "title": "详情路由参数变化重新加载",
+  "category": "bug_fix",
+  "difficulty": "hard",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "同一 UserDetailView 实例由 /users/A 切换到 /users/B 时重新加载 B，清空旧保存提示与错误，旧请求晚到不得覆盖新用户。表单展示 B；保留正常加载、错误、提交行为，不改 API 或 Router。"
+}

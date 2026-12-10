@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-032",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/stores/session.ts",
+    "src/types/domain.ts"
+  ],
+  "useful_context_files": [
+    "src/components/AppHeader.vue",
+    "src/router/index.ts"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/stores/session.ts"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "src/components/AppHeader.vue",
+    "src/components/AppSidebar.vue",
+    "src/router",
+    "src/types",
+    "src/api",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "仅权限 computed 需要改变",
+    "viewer 仍禁止"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": []
+}

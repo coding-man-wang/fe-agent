@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-027",
+  "title": "订单金额排序 composable",
+  "category": "multi_task_dependency",
+  "difficulty": "hard",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "创建 src/composables/useOrderSorting.ts，导出 useOrderSorting(orders:Ref<Order[]>)，返回 direction (none/asc/desc) 与 sortedOrders。OrdersView 提供 Sort total 控件，默认原始顺序，可升降序及恢复；不修改输入数组、不重新请求。补充单元测试。"
+}

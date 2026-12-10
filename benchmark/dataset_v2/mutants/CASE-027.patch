@@ -1,0 +1,47 @@
+diff --git a/src/composables/useOrderSorting.ts b/src/composables/useOrderSorting.ts
+new file mode 100644
+index 0000000..80ca1ed
+--- /dev/null
++++ b/src/composables/useOrderSorting.ts
+@@ -0,0 +1,7 @@
++import { computed, ref, type Ref } from 'vue'
++import type { Order } from '@/types/domain'
++export function useOrderSorting(orders: Ref<Order[]>) {
++  const direction = ref<'none' | 'asc' | 'desc'>('none')
++  const sortedOrders = computed(() => direction.value === 'none' ? orders.value : orders.value.sort((a,b) => direction.value === 'asc' ? a.total-b.total : b.total-a.total))
++  return { direction, sortedOrders }
++}
+diff --git a/src/views/OrdersView.vue b/src/views/OrdersView.vue
+index c82a5a5..83171ac 100644
+--- a/src/views/OrdersView.vue
++++ b/src/views/OrdersView.vue
+@@ -1,8 +1,10 @@
+ <script setup lang="ts">
+ import { onMounted, ref } from 'vue'
++import { useOrderSorting } from '@/composables/useOrderSorting'
+ import { listOrders } from '@/api/orders'
+ import type { Order } from '@/types/domain'
+ const orders = ref<Order[]>([])
++const { direction, sortedOrders } = useOrderSorting(orders)
+ const loading = ref(true)
+ const error = ref('')
+ onMounted(async () => {
+@@ -14,6 +16,6 @@ onMounted(async () => {
+ <template>
+   <section class="grid">
+     <h1>Orders</h1><p v-if="loading">Loading...</p><p v-else-if="error" class="error">{{ error }}</p>
+-    <div v-else class="card"><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in orders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>${{ order.total.toFixed(2) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
++    <div v-else class="card"><select aria-label="Sort total" v-model="direction"><option value="none">Original</option><option value="asc">Ascending</option><option value="desc">Descending</option></select><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in sortedOrders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>${{ order.total.toFixed(2) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
+   </section>
+ </template>
+diff --git a/tests/unit/CASE-027.test.ts b/tests/unit/CASE-027.test.ts
+new file mode 100644
+index 0000000..e4982c0
+--- /dev/null
++++ b/tests/unit/CASE-027.test.ts
+@@ -0,0 +1,5 @@
++import { ref } from 'vue'
++import { it,expect } from 'vitest'
++import { useOrderSorting } from '@/composables/useOrderSorting'
++import type { Order } from '@/types/domain'
++it('default is none',()=>{const x=useOrderSorting(ref<Order[]>([]));expect(x.direction.value).toBe('none')})

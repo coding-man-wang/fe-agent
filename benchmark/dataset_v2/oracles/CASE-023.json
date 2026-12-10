@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-023",
+  "expected_outcome": "change",
+  "required_context_files": [
+    "src/components/UserProfileForm.vue"
+  ],
+  "useful_context_files": [
+    "tests/unit/UserProfileForm.test.ts",
+    "src/views/UserDetailView.vue"
+  ],
+  "forbidden_context_files": [],
+  "expected_change_files": [
+    "src/components/UserProfileForm.vue"
+  ],
+  "allowed_change_files": [
+    "tests/unit"
+  ],
+  "forbidden_change_files": [
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "tsconfig.app.json",
+    "tests/unit/__fe_agent_hidden__",
+    "tests/unit/setup.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "tsconfig.e2e.json",
+    "tsconfig.node.json",
+    "tsconfig.app.tsbuildinfo",
+    "tsconfig.node.tsbuildinfo",
+    ".github",
+    ".gitignore",
+    "tests/e2e/setup.ts"
+  ],
+  "expected_behaviors": [
+    "非法内部空格、重复@、缺域点拒绝",
+    "首尾空格合法并归一化"
+  ],
+  "verification_command_ids": [
+    "frontend-lint",
+    "frontend-typecheck",
+    "frontend-unit-test",
+    "frontend-build"
+  ],
+  "required_impact_files": [],
+  "required_impact_verification_command_ids": [],
+  "behavior_test_name": "target behavior",
+  "block_reason": null,
+  "reference_create_paths": [],
+  "allowed_existing_test_files": [
+    "tests/unit/UserProfileForm.test.ts"
+  ]
+}

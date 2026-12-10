@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-001",
+  "title": "用户资料表单用户名长度限制调整",
+  "category": "single_file_change",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "调整用户资料表单中的用户名校验规则：用户名最大长度修改为 30 个字符。保持项目现有校验与错误提示风格，不修改 API、Router、Store 等无关模块，并保证现有测试和构建继续通过。"
+}

@@ -1,0 +1,34 @@
+diff --git a/src/components/AppHeader.vue b/src/components/AppHeader.vue
+index 2e100f5..198a0a9 100644
+--- a/src/components/AppHeader.vue
++++ b/src/components/AppHeader.vue
+@@ -6,6 +6,7 @@ const session = useSessionStore()
+   <header class="header">
+     <strong>FE Agent Benchmark Console</strong>
+     <span class="muted">{{ session.userName }} · {{ session.role }}</span>
++    <button @click="session.resetSession()">Reset session</button>
+   </header>
+ </template>
+ <style scoped>
+diff --git a/src/stores/session.ts b/src/stores/session.ts
+index 0da7c4f..a66727e 100644
+--- a/src/stores/session.ts
++++ b/src/stores/session.ts
+@@ -7,5 +7,6 @@ export const useSessionStore = defineStore('session', () => {
+   const role = ref<Role>('admin')
+   const authenticated = ref(true)
+   const canManageUsers = computed(() => role.value === 'admin')
+-  return { userName, role, authenticated, canManageUsers }
++  function resetSession() { userName.value = 'Benchmark Admin'; role.value = 'admin'; authenticated.value = false }
++  return { userName, role, authenticated, canManageUsers, resetSession }
+ })
+diff --git a/tests/unit/CASE-028.test.ts b/tests/unit/CASE-028.test.ts
+new file mode 100644
+index 0000000..523ab01
+--- /dev/null
++++ b/tests/unit/CASE-028.test.ts
+@@ -0,0 +1,4 @@
++import { it,expect } from 'vitest'
++import { createPinia,setActivePinia } from 'pinia'
++import { useSessionStore } from '@/stores/session'
++it('reset restores admin role',()=>{setActivePinia(createPinia());const s=useSessionStore();s.role='viewer';s.resetSession();expect(s.canManageUsers).toBe(true)})

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-018",
+  "title": "订单空状态提示",
+  "category": "single_file_change",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "加载成功且没有订单时显示 No orders found.；有订单时不显示；不得把 Loading 或请求失败当成空列表，保留列与请求次数。"
+}

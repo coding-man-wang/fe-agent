@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-019",
+  "title": "用户列表一键重置筛选",
+  "category": "cross_file_change",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "用户列表增加 Reset filters 按钮；Store 提供 resetFilters()，清空 keyword，status=all，page=1，保留 pageSize；点击仅重新加载一次，保留筛选控件和分页接口。"
+}

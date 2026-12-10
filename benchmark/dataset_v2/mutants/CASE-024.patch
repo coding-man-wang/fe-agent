@@ -1,0 +1,22 @@
+diff --git a/src/stores/users.ts b/src/stores/users.ts
+index eaea79b..d5c67ab 100644
+--- a/src/stores/users.ts
++++ b/src/stores/users.ts
+@@ -40,6 +40,7 @@ export const useUsersStore = defineStore('users', () => {
+   }
+ 
+   function setPage(value: number) {
++    if (!Number.isFinite(value)) return
+     page.value = Math.min(Math.max(1, value), totalPages.value)
+   }
+ 
+diff --git a/tests/unit/CASE-024.test.ts b/tests/unit/CASE-024.test.ts
+new file mode 100644
+index 0000000..45c7814
+--- /dev/null
++++ b/tests/unit/CASE-024.test.ts
+@@ -0,0 +1,4 @@
++import { it,expect } from 'vitest'
++import { createPinia,setActivePinia } from 'pinia'
++import { useUsersStore } from '@/stores/users'
++it('invalid input preserves page',()=>{setActivePinia(createPinia());const s=useUsersStore();s.setPage(NaN);expect(s.page).toBe(1)})

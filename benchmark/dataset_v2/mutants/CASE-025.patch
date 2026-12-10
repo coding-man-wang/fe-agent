@@ -1,0 +1,37 @@
+diff --git a/src/components/formatOrderTotal.ts b/src/components/formatOrderTotal.ts
+new file mode 100644
+index 0000000..a99b159
+--- /dev/null
++++ b/src/components/formatOrderTotal.ts
+@@ -0,0 +1,3 @@
++export function formatOrderTotal(total: number): string {
++  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(total)
++}
+diff --git a/src/views/OrdersView.vue b/src/views/OrdersView.vue
+index c82a5a5..f1bb349 100644
+--- a/src/views/OrdersView.vue
++++ b/src/views/OrdersView.vue
+@@ -1,5 +1,6 @@
+ <script setup lang="ts">
+ import { onMounted, ref } from 'vue'
++import { formatOrderTotal } from '@/components/formatOrderTotal'
+ import { listOrders } from '@/api/orders'
+ import type { Order } from '@/types/domain'
+ const orders = ref<Order[]>([])
+@@ -14,6 +15,6 @@ onMounted(async () => {
+ <template>
+   <section class="grid">
+     <h1>Orders</h1><p v-if="loading">Loading...</p><p v-else-if="error" class="error">{{ error }}</p>
+-    <div v-else class="card"><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in orders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>${{ order.total.toFixed(2) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
++    <div v-else class="card"><table><thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead><tbody><tr v-for="order in orders" :key="order.id"><td>{{ order.id }}</td><td>{{ order.userId }}</td><td>{{ formatOrderTotal(order.total) }}</td><td>{{ order.status }}</td></tr></tbody></table></div>
+   </section>
+ </template>
+diff --git a/tests/unit/CASE-025.test.ts b/tests/unit/CASE-025.test.ts
+new file mode 100644
+index 0000000..66135e3
+--- /dev/null
++++ b/tests/unit/CASE-025.test.ts
+@@ -0,0 +1,3 @@
++import { it,expect } from 'vitest'
++import { formatOrderTotal } from '@/components/formatOrderTotal'
++it('rounds to two decimal places',()=>expect(formatOrderTotal(1.2)).toBe('$1.20'))

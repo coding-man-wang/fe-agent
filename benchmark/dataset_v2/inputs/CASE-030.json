@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-030",
+  "title": "筛选重置页码已满足",
+  "category": "no_op_minimal",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "确认现有 users store 的 setKeyword/setStatus 是否在改变筛选时回到第1页且保持 pageSize；若已经满足则仅报告证据，无需修改任何文件；若不满足才提出最小修改。"
+}

@@ -1,0 +1,52 @@
+diff --git a/src/views/UserDetailView.vue b/src/views/UserDetailView.vue
+index 149ebbd..4771740 100644
+--- a/src/views/UserDetailView.vue
++++ b/src/views/UserDetailView.vue
+@@ -1,5 +1,5 @@
+ <script setup lang="ts">
+-import { onMounted, ref } from 'vue'
++import { watch, ref } from 'vue'
+ import { useRoute } from 'vue-router'
+ import { getUser } from '@/api/users'
+ import UserProfileForm from '@/components/UserProfileForm.vue'
+@@ -10,11 +10,14 @@ const user = ref<User | null>(null)
+ const loading = ref(true)
+ const error = ref('')
+ const saved = ref(false)
+-onMounted(async () => {
+-  try { user.value = await getUser(String(route.params.id)) }
+-  catch (cause) { error.value = cause instanceof Error ? cause.message : 'Unable to load user' }
+-  finally { loading.value = false }
+-})
++let generation = 0
++watch(() => route.params.id, async (id) => {
++  const current = ++generation
++  user.value = null; saved.value = false; error.value = ''; loading.value = true
++  try { const result = await getUser(String(id)); if (current === generation) user.value = result }
++  catch (cause) { if (current === generation) error.value = cause instanceof Error ? cause.message : 'Unable to load user' }
++  finally { if (current === generation) loading.value = false }
++}, { immediate: true })
+ function save() { saved.value = true }
+ </script>
+ <template>
+@@ -24,7 +27,7 @@ function save() { saved.value = true }
+     <p v-else-if="error" class="error">{{ error }}</p>
+     <div v-else-if="user" class="card grid">
+       <strong>{{ user.name }}</strong><span class="muted">{{ user.id }}</span>
+-      <UserProfileForm :initial-name="user.name" :initial-email="user.email" @submit="save" />
++      <UserProfileForm :key="user.id" :initial-name="user.name" :initial-email="user.email" @submit="save" />
+       <p v-if="saved" class="success">Saved locally for benchmark demo.</p>
+     </div>
+   </section>
+diff --git a/tests/unit/CASE-022.test.ts b/tests/unit/CASE-022.test.ts
+new file mode 100644
+index 0000000..b4fd7a9
+--- /dev/null
++++ b/tests/unit/CASE-022.test.ts
+@@ -0,0 +1,6 @@
++import { it,expect,vi } from 'vitest'
++import { mount,flushPromises } from '@vue/test-utils'
++import { createRouter,createMemoryHistory } from 'vue-router'
++import View from '@/views/UserDetailView.vue'
++vi.mock('@/api/users',()=>({getUser:vi.fn().mockRejectedValue(new Error('not found'))}))
++it('shows initial load failure',async()=>{const router=createRouter({history:createMemoryHistory(),routes:[{path:'/users/:id',component:View}]});await router.push('/users/A');const w=mount(View,{global:{plugins:[router]}});await flushPromises();expect(w.text()).toContain('not found');w.unmount()})

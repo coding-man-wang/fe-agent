@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-025",
+  "title": "订单金额格式化公共函数",
+  "category": "production_create",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "requirement": "创建 src/components/formatOrderTotal.ts，导出 formatOrderTotal(total:number)，使用浏览器原生 Intl 按 en-US/USD 格式化金额（含千分位与两位小数）；OrdersView 使用函数展示，保留原始数据、列和请求语义。不新增依赖。"
+}
