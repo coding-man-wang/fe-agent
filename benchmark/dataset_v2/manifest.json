@@ -497,7 +497,7 @@
         },
         "acceptance": {
           "path": "acceptance/CASE-026.test.ts",
-          "sha256": "40bebca17534f4e43aa7857cc7ff9a13ad11d741a20d53f322f335fb236c5529"
+          "sha256": "8a5cc821f29c708f032177bdec361fb704c4942ec1a6ddb926c4b617dfa2d744"
         },
         "reference": {
           "path": "reference/CASE-026.patch",
@@ -784,6 +784,8 @@
     "status": "frozen_candidate_requires_behavior_calibration",
     "legacy_cases": "Preserve five original requirements; re-pin to common revision. Extended evaluator-side test allowances and stronger behavior fixtures; legacy files untouched.",
     "holdout": "Developer-visible dataset; not a blind external holdout. Do not use holdout failures to tune then report as independent.",
-    "outcomes": "20 change, 2 no_change, 2 blocked. Native v1 adapter supports change only; no_change/blocked are explicit evaluation contracts for v2.0.2."
+    "outcomes": "20 change, 2 no_change, 2 blocked. Native v1 adapter supports change only; no_change/blocked are explicit evaluation contracts for v2.0.2.",
+    "fixture_revision": "v2.0.1.1: CASE-026 acceptance uses explicit existence and role assertions; no requirement, oracle, reference or mutant changes.",
+    "previous_manifest_sha256": "9755a036c452e2bc443c1f5a8fd85cf621706d9245853f0a0884f2f743c3e0ac"
   }
 }
