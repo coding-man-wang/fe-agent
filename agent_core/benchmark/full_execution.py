@@ -609,6 +609,17 @@ class FullExecutionBenchmarkService:
 
         execution_task_plan = compression.execution_task_plan
 
+        # v1.9.6: an opt-in, validated task-boundary continuation. Legacy
+        # execution remains unchanged when the supervisor has no such hook.
+        workflow_start = None
+        prepare_workflow = getattr(run_control, "prepare_workflow", None)
+        if prepare_workflow is not None:
+            workflow_start = prepare_workflow(
+                service=self, case=case, task_plan=task_plan, compression=compression,
+                requirement=requirement, technical_spec=technical_spec,
+                engineering_rules=engineering_rules, task_surfaces=task_surfaces,
+            )
+
         record = FullExecutionRunRecord(
             run_id=self.run_id,
             baseline_run_id=(self.baseline_run_id),
@@ -619,9 +630,18 @@ class FullExecutionBenchmarkService:
             execution_plan_compression=(compression.summary),
         )
 
+        if workflow_start is not None and workflow_start.task_records:
+            record = record.model_copy(deep=True, update={
+                "tasks": [FullExecutionTaskRecord.model_validate(t) for t in workflow_start.task_records],
+                "final_commit_sha": workflow_start.revision,
+                "final_workspace_root": str(workflow_start.current_root),
+            })
+
         self.store.save(self._with_run_usage(record))
 
         run_coordinator = self._create_run_scoped_coordinator()
+        if workflow_start is not None:
+            workflow_start.seed_execution_artifacts(run_coordinator.store)
 
         text_model = LLMTextModelAdapter(llm=self.llm)
 
@@ -687,11 +707,11 @@ class FullExecutionBenchmarkService:
             snapshot_root=(self.snapshot_root),
         )
 
-        current_root = self.benchmark_repository
+        current_root = workflow_start.current_root if workflow_start is not None else self.benchmark_repository
 
-        current_sha = case.base_commit_sha
+        current_sha = workflow_start.revision if workflow_start is not None else case.base_commit_sha
 
-        task_records: list[FullExecutionTaskRecord] = []
+        task_records: list[FullExecutionTaskRecord] = list(record.tasks)
 
         completed_final_verification_keys: set[
             tuple[
@@ -702,6 +722,8 @@ class FullExecutionBenchmarkService:
 
         try:
             for task in topological_sort_tasks(execution_task_plan):
+                if workflow_start is not None and task.task_id in workflow_start.reused_task_ids:
+                    continue  # Prior completion is independently verified, not replayed.
                 if run_control is not None:
                     run_control.task_start(task, current_sha)
                 task_usage_start = (

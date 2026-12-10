@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-016",
+  "revision": "291e8bc1a4264f0b33ef5d3be65901668153e28c",
+  "approval_mode": "interactive",
+  "approved_paths": [
+    "src/components/OrderStatusFilter.vue",
+    "src/views/OrdersView.vue",
+    "tests/unit/OrderStatusFilter.test.ts",
+    "tests/unit/OrdersView.status.test.ts",
+    "tests/unit/OrdersView.test.ts"
+  ],
+  "protected_prefixes": [
+    "package-lock.json",
+    "package.json",
+    "src/api",
+    "src/components/UserFilters.vue",
+    "src/mocks",
+    "src/router",
+    "src/stores",
+    "src/types",
+    "src/views/UsersView.vue"
+  ],
+  "max_provider_attempts": 40,
+  "max_task_attempts": 12,
+  "max_total_tokens": 400000,
+  "max_task_tokens": 120000,
+  "max_unknown_attempts": 2,
+  "max_proposals": 12,
+  "max_request_bytes": 800000,
+  "max_elapsed_seconds": 7200,
+  "max_provider_seconds": 180,
+  "max_active_seconds": 1800,
+  "max_approval_wait_seconds": 1800
+}
