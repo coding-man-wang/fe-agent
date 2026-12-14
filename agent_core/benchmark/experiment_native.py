@@ -18,18 +18,15 @@ class NativeStageError(RuntimeError):
 
 
 class NativeRetrievalAdapter:
-    def __init__(self, repository: Path, work_root: Path, spec):
+    def __init__(self, repository: Path, work_root: Path, spec, cache_root: Path | None = None):
         self.repository, self.work_root, self.spec = repository, work_root, spec
+        self.cache_root=cache_root
 
     async def run(self, public: dict, settings, ledger):
         from agent_core.sdd.model import RequirementSpec, TaskDefinition, TaskPlan
         from agent_core.benchmark.retrieval_capture import BenchmarkRetrievalCaptureService
         from agent_core.benchmark.retrieval_adapter import EmptySemanticCodeSearcher
-        from agent_core.artifacts.query_builder import ArtifactAwareRetrievalQueryBuilder
-        from agent_core.codebase.exact_search import ExactCodeSearcher
         from agent_core.codebase.file_index import RepositoryFileIndexer
-        from agent_core.codebase.hybrid_relevance import HybridRelevantFileSelector
-        from agent_core.codebase.hybrid_retrieval import HybridRetriever
         from agent_core.codebase.task_retrieval import TaskRetrievalService
         from agent_core.codebase.context_role import ContextRoleClassifier
         from agent_core.benchmark.experiment_v2 import BudgetDenied, LeakageDenied
@@ -76,20 +73,76 @@ class NativeRetrievalAdapter:
                         await provider.client.close()
                 require(bool(plan.tasks), 'empty task plan')
                 stage='retrieval'
-                service=TaskRetrievalService(exact_searcher=ExactCodeSearcher(),semantic_searcher=EmptySemanticCodeSearcher(),
-                    hybrid_retriever=HybridRetriever(),selector=HybridRelevantFileSelector(),
-                    max_queries=settings.max_queries,lexical_max_results=settings.lexical_max_results,
-                    semantic_top_k=8,max_files=settings.max_files,max_total_bytes=settings.max_total_bytes,
-                    query_builder=ArtifactAwareRetrievalQueryBuilder(max_queries=settings.max_queries),
-                    rerank_service=None,rerank_candidate_limit=16,context_role_classifier=ContextRoleClassifier())
-                capture=await BenchmarkRetrievalCaptureService(repository_root=w,file_indexer=RepositoryFileIndexer(),
-                    retrieval_service=service).capture(task_plan=plan,raw_requirement=requirement,
-                    requirement_spec=req,repository_revision=revision)
+                from agent_core.benchmark.query_calibration import native_components, sanity_probe
+                stage='retrieval_sanity'
+                file_indexer=RepositoryFileIndexer()
+                if self.spec.embedding is not None:
+                    from agent_core.benchmark.dataset_quality import read_tree
+                    from agent_core.benchmark.embedding_experiment import assert_committed_index
+                    tree=read_tree(w,revision)
+                    class CommittedIndexer(RepositoryFileIndexer):
+                        def build(self,root):
+                            result=super().build(root)
+                            assert_committed_index(result,tree)
+                            return result
+                    file_indexer=CommittedIndexer()
+                sanity=sanity_probe(file_indexer.build(w))
+                stage='retrieval'
+                exact, selector, builder, trace, fusion=native_components(settings.query_strategy,settings.max_queries)
+                client=None; index=None; chunker=None; cache_info=None
+                searcher=EmptySemanticCodeSearcher()
+                try:
+                    if settings.semantic_enabled:
+                        stage='embedding_init'
+                        from openai import AsyncOpenAI
+                        from agent_core.codebase.chunker import CodeChunker
+                        from agent_core.codebase.semantic_search import InMemorySemanticIndex
+                        from agent_core.benchmark.embedding_experiment import MeteredEmbeddingProvider
+                        cfg=self.spec.embedding
+                        require(cfg is not None and hasattr(ledger,'embedding'),'embedding budget not bound')
+                        blocked=ledger.embedding.suite_block()
+                        if blocked: raise BudgetDenied('embedding_'+blocked)
+                        client=AsyncOpenAI(api_key=os.environ['EMBEDDING_API_KEY'],base_url=os.environ['EMBEDDING_BASE_URL'],
+                            timeout=cfg.budget.provider_seconds,max_retries=0)
+                        provider=MeteredEmbeddingProvider(client,cfg.model,ledger.embedding,batch_size=cfg.batch_size)
+                        self_cache_root=self.cache_root
+                        class TracedSemanticIndex(InMemorySemanticIndex):
+                            async def build(self,chunks):
+                                nonlocal cache_info
+                                provider.phase='index_build'
+                                if cfg.index_lifecycle=='cold_per_cell':
+                                    return await super().build(chunks)
+                                from agent_core.benchmark.index_snapshot import index_identity, load_or_build
+                                from agent_core.codebase.semantic_search import EmbeddedChunk
+                                require(self_cache_root is not None,'cache root missing')
+                                texts=[self._build_embedding_text(c) for c in chunks]
+                                identity=index_identity(revision=revision,repository_name=public['repository_name'],config=cfg,chunks=chunks,texts=texts)
+                                vectors,cache_info=await load_or_build(self_cache_root,identity,provider,texts)
+                                self.entries=[EmbeddedChunk(chunk=c,vector=v) for c,v in zip(chunks,vectors)]
+                                provider.ledger.record({'type':'index_snapshot','cell_id':provider.ledger.cell_id,**cache_info})
+                            async def search(self,query,*,top_k=5):
+                                provider.phase='query'
+                                return await super().search(query,top_k=top_k)
+                        index=TracedSemanticIndex(provider)
+                        chunker=CodeChunker(max_lines=cfg.chunk_lines,overlap_lines=cfg.overlap_lines)
+                        searcher=index
+                    stage='retrieval'
+                    service=TaskRetrievalService(exact_searcher=exact,semantic_searcher=searcher,
+                        hybrid_retriever=fusion,selector=selector,
+                        max_queries=settings.max_queries,lexical_max_results=settings.lexical_max_results,
+                        semantic_top_k=8,max_files=settings.max_files,max_total_bytes=settings.max_total_bytes,
+                        query_builder=builder,rerank_service=None,rerank_candidate_limit=16,context_role_classifier=ContextRoleClassifier())
+                    capture=await BenchmarkRetrievalCaptureService(repository_root=w,file_indexer=file_indexer,
+                        retrieval_service=service,code_chunker=chunker,semantic_index=index).capture(task_plan=plan,raw_requirement=requirement,
+                        requirement_spec=req,repository_revision=revision)
+                    if settings.semantic_enabled: require(bool(index.entries),'semantic index empty')
+                finally:
+                    if client is not None: await client.close()
                 require(repo_identity(w)==(revision,b''),'native retrieval modified worktree')
                 return {'repository_revision':revision,'plan_sha256':digest(preparation), 'preparation':preparation,
-                        'capture':capture.model_dump(mode='json'), 'retrieval_backend':'lexical_only',
-                        'effective_settings':settings.model_dump(),'mode':self.spec.mode,
-                        'embedding_calls':0,'rerank_calls':0,'business_execution':False}
+                        'capture':capture.model_dump(mode='json'), 'query_trace':trace,'sanity':sanity,'retrieval_backend':'hybrid' if settings.semantic_enabled else 'lexical_only',
+                        'effective_settings':settings.model_dump(),'mode':self.spec.mode,'index_cache':cache_info,
+                        'embedding_calls':ledger.embedding.usage(ledger.cell_id)['calls'] if settings.semantic_enabled else 0,'semantic_chunk_count':len(index.entries) if index is not None else 0,'rerank_calls':0,'business_execution':False}
         except (BudgetDenied,LeakageDenied,TimeoutError,asyncio.CancelledError):
             raise
         except Exception as exc:

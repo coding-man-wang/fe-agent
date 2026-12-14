@@ -131,6 +131,8 @@ class Strict(BaseModel):
 
 
 class Settings(Strict):
+    query_strategy: Literal['legacy', 'token_enhanced'] = 'legacy'
+    semantic_enabled: bool = False
     max_files: int = Field(ge=1, le=32)
     max_queries: int = Field(default=6, ge=1, le=12)
     lexical_max_results: int = Field(default=20, ge=1, le=100)
@@ -157,16 +159,30 @@ class Budget(Strict):
     suite_seconds: int = Field(default=3600, ge=1, le=14400)
 
 
+class EmbeddingSpec(Strict):
+    model: str = Field(min_length=1)
+    endpoint_sha256: str
+    # Independent provider budget, not the LLM ledger. Fixed native chunking and RRF.
+    budget: Budget
+    batch_size: Literal[20] = 20
+    chunk_lines: Literal[40] = 40
+    overlap_lines: Literal[5] = 5
+    semantic_top_k: Literal[8] = 8
+    index_lifecycle: Literal['cold_per_cell','shared_snapshot'] = 'cold_per_cell'
+    cache_namespace: str | None = Field(default=None,pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
 class Spec(Strict):
     schema_version: Literal[1] = 1
     mode: Literal['fixed_task_retrieval', 'model_planning_retrieval']
     case_ids: list[str]
     groups: list[Group]
-    changed_variable: Literal['none', 'max_files', 'max_queries', 'lexical_max_results', 'max_total_bytes']
+    changed_variable: Literal['none', 'max_files', 'max_queries', 'lexical_max_results', 'max_total_bytes', 'query_strategy', 'semantic_enabled']
     trials: int = Field(default=1, ge=1, le=3)
     model: str | None = None
     endpoint_sha256: str | None = None
     budget: Budget
+    embedding: EmbeddingSpec | None = None
 
     def validate_for(self, d: Dataset):
         require(bool(self.case_ids) and len(self.case_ids) == len(set(self.case_ids)) and
@@ -177,9 +193,19 @@ class Spec(Strict):
         else:
             a, b = (g.settings.model_dump() for g in self.groups)
             require({k for k in a if a[k] != b[k]} == {self.changed_variable}, 'exactly one declared variable must differ')
+        semantic = any(g.settings.semantic_enabled for g in self.groups)
+        require(semantic == (self.embedding is not None), 'embedding configuration must match semantic groups')
+        if semantic:
+            e=self.embedding
+            require(self.mode=='fixed_task_retrieval' and len(self.groups)==2 and self.changed_variable=='semantic_enabled', 'semantic ablation requires fixed plan and two groups')
+            require([g.settings.semantic_enabled for g in self.groups]==[False,True] and all(g.settings.query_strategy=='token_enhanced' for g in self.groups), 'semantic ablation requires lexical control and token-enhanced hybrid treatment')
+            require(hex_string(e.endpoint_sha256,64) and e.model.strip(), 'invalid embedding identity')
+            require((e.index_lifecycle=='shared_snapshot' and bool(e.cache_namespace and e.cache_namespace.strip())) or (e.index_lifecycle=='cold_per_cell' and e.cache_namespace is None),'cache lifecycle/namespace mismatch')
+            b=e.budget
+            require(0 < b.max_case_calls <= b.max_calls and 0 < b.max_case_tokens <= b.max_tokens and b.max_unknown_calls==0, 'invalid embedding budget')
         if self.mode == 'fixed_task_retrieval':
             require(self.model is None and self.endpoint_sha256 is None and self.budget.max_calls == 0 and self.budget.max_tokens == 0,
-                    'fixed-task mode must be model-free')
+                    'fixed-task mode must be LLM-free')
         else:
             require(len(self.groups) == self.trials == 1, 'model planning baseline only; paired ablation must share frozen planning in v2.0.3')
             require(bool(self.model) and hex_string(self.endpoint_sha256, 64) and self.budget.max_calls > 0 and self.budget.max_tokens > 0
@@ -407,6 +433,25 @@ def summarize(spec: Spec, rows: list[dict], *, elapsed_seconds: float):
             'known_total_tokens':known,'unknown_calls':unknown,'calls':sum(r['usage']['calls'] for r in rr),
             'tokens_per_retrieval_pass':known/successes if successes and not unknown else None,
             'p50_seconds':lat[math.ceil(.5*len(lat))-1] if lat else None,'p95_seconds':lat[math.ceil(.95*len(lat))-1] if lat else None}
+    if spec.embedding is not None:
+        for g in spec.groups:
+            usages=[r['embedding_usage'] for r in rows if r['group']==g.name and 'embedding_usage' in r]
+            keys=('calls','known_total_tokens','unknown_calls','failed_calls','input_texts','input_utf8_bytes','provider_seconds')
+            result['groups'][g.name]['embedding_usage']={k:round(sum(u[k] for u in usages),6) for k in keys}
+            result['groups'][g.name]['embedding_usage']['phases']={p:{k:round(sum(u['phases'][p][k] for u in usages),6) for k in keys} for p in ('index_build','query')}
+        result['embedding_scope']=('cold index build + query embeddings per treatment cell; no rerank or LLM' if spec.embedding.index_lifecycle=='cold_per_cell' else 'shared immutable index snapshot + fresh query embeddings per treatment cell; historical build usage is not current usage')
+        for g in spec.groups:
+            caches=[r['index_cache'] for r in rows if r['group']==g.name and r.get('index_cache')]
+            result['groups'][g.name]['index_cache']={'status_counts':dict(Counter(c['status'] for c in caches)), 'keys':sorted({c['key'] for c in caches if 'key' in c})}
+    for g in spec.groups:
+        diagnostics=[r['diagnostics'] for r in rows if r['group']==g.name and r.get('retrieval') is not None and 'diagnostics' in r]
+        if diagnostics:
+            result['groups'][g.name]['diagnostics']={'cells':len(diagnostics),'failure_stages':dict(Counter(x['failure_stage'] for x in diagnostics)),
+                'candidate_recall_mean':sum(x['candidate_recall'] for x in diagnostics)/len(diagnostics),
+                'query_count':sum(x['query_count'] for x in diagnostics),'queries_with_hits':sum(x['queries_with_hits'] for x in diagnostics),
+                'lexical_queries_with_hits':sum(x.get('lexical_queries_with_hits',x['queries_with_hits']) for x in diagnostics),
+                'semantic_queries_with_hits':sum(x.get('semantic_queries_with_hits',0) for x in diagnostics),
+                'required_semantic_only_hits':sum(x.get('required_semantic_only_hits',0) for x in diagnostics)}
     if len(spec.groups)==2:
         a,b=[g.name for g in spec.groups]
         keyed={(r['case_id'],r['trial'],r['group']):r for r in rows}
@@ -415,12 +460,21 @@ def summarize(spec: Spec, rows: list[dict], *, elapsed_seconds: float):
             for trial in range(1,spec.trials+1):
                 x,y=keyed.get((case,trial,a)),keyed.get((case,trial,b))
                 if x and y and x.get('retrieval') and y.get('retrieval') and x.get('plan_sha256') == y.get('plan_sha256') and x.get('plan_sha256'):
+                    if spec.changed_variable=='semantic_enabled' and (not x.get('query_sha256') or x.get('query_sha256')!=y.get('query_sha256')): continue
                     pairs.append({'case_id':case,'trial':trial,'recall_delta':y['retrieval']['recall']-x['retrieval']['recall'],
                                   'precision_delta':y['retrieval']['precision']-x['retrieval']['precision']})
+                    if 'diagnostics' in x and 'diagnostics' in y:
+                        pairs[-1]['candidate_recall_delta']=y['diagnostics']['candidate_recall']-x['diagnostics']['candidate_recall']
         planned=len(spec.case_ids)*spec.trials
         result['comparisons'].append({'control':a,'treatment':b,'complete':len(pairs)==planned,'paired_count':len(pairs),'planned_pairs':planned,
             'pairs':pairs,'mean_recall_delta':sum(p['recall_delta'] for p in pairs)/planned if len(pairs)==planned else None,
             'mean_precision_delta':sum(p['precision_delta'] for p in pairs)/planned if len(pairs)==planned else None})
+        if len(pairs)==planned and all('candidate_recall_delta' in p for p in pairs):
+            result['comparisons'][-1]['mean_candidate_recall_delta']=sum(p['candidate_recall_delta'] for p in pairs)/planned
+        if spec.changed_variable=='max_files':
+            ds=[r['diagnostics'] for r in rows if r.get('retrieval') is not None and 'diagnostics' in r]
+            if len(ds)==len(matrix(spec)) and all(x['candidate_count']==0 for x in ds):
+                result['comparisons'][-1]['interpretation']='uninformative_empty_candidate_pools'
     return result
 
 
@@ -435,9 +489,14 @@ async def run_suite(d: Dataset, spec: Spec, frozen: dict, adapter, output: Path,
         with (output/'events.jsonl').open('ab') as f:
             f.write(canonical(event)+b'\n'); f.flush(); os.fsync(f.fileno())
     ledger = Ledger(spec.budget, record)
+    if spec.embedding is not None:
+        def embedding_record(event):
+            record({**event,'type':'embedding_'+event['type']})
+        ledger.embedding=Ledger(spec.embedding.budget,embedding_record)
     rows=[]; groups={g.name:g.settings for g in spec.groups}; halt=None
     for cell in matrix(spec):
         cid=cell['cell_id']; case=d.cases[cell['case_id']]; ledger.begin(cid)
+        if spec.embedding is not None: ledger.embedding.begin(cid)
         row={**cell,'status':'not_run','reason':None,'retrieval':None,'plan_sha256':None,'elapsed_seconds':0.}
         start=time.monotonic()
         halt=halt or ledger.suite_block()
@@ -454,20 +513,38 @@ async def run_suite(d: Dataset, spec: Spec, frozen: dict, adapter, output: Path,
                 require(evidence['repository_revision']==d.manifest.repository_revision, 'adapter revision mismatch')
                 require(hex_string(evidence['plan_sha256'],64), 'missing planning identity')
                 atomic_json(output/'cells'/cid/'evidence.json', evidence)
+                if spec.embedding is not None:
+                    settings=groups[cell['group']]; usage=ledger.embedding.usage(cid)
+                    require(evidence['effective_settings']==settings.model_dump(),'adapter settings mismatch')
+                    require(evidence['retrieval_backend']==('hybrid' if settings.semantic_enabled else 'lexical_only'),'adapter backend mismatch')
+                    require(evidence['embedding_calls']==usage['calls'] and usage['unknown_calls']==usage['failed_calls']==0,'embedding evidence mismatch')
+                    require((usage['calls']>0 and evidence['semantic_chunk_count']>0) if settings.semantic_enabled else (usage['calls']==0 and evidence['semantic_chunk_count']==0),'embedding execution mismatch')
+                    require(ledger.usage(cid)['calls']==0 and evidence['rerank_calls']==0,'unexpected LLM/rerank calls')
+                    if settings.semantic_enabled and spec.embedding.index_lifecycle=='shared_snapshot':
+                        c=evidence.get('index_cache',{})
+                        require(c.get('status') in ('hit','built') and hex_string(c.get('key'),64) and hex_string(c.get('snapshot_sha256'),64),'missing shared index evidence')
+                        from agent_core.benchmark.embedding_experiment import embedding_usage
+                        build=embedding_usage(ledger.embedding,cid)['phases']['index_build']
+                        require((build['calls']==0 if c['status']=='hit' else build['calls']>0),'cache accounting mismatch')
+                        row['index_cache']=c
+                    row['query_sha256']=digest([{'task_id':t['task_id'],'queries':t['queries']} for t in evidence['capture']['task_retrievals']])
                 row['evidence_sha256']=digest(evidence)
                 row['plan_sha256']=evidence['plan_sha256']
                 row['retrieval']=retrieval_evaluator(case,evidence['capture'])
+                if 'query_trace' in evidence:
+                    from agent_core.benchmark.query_calibration import diagnose
+                    row['diagnostics']=diagnose(case,evidence['capture'],evidence['query_trace'])
                 row['status']='evaluated'
                 row['reason']=None if row['retrieval']['status']=='passed' else 'retrieval_miss_or_forbidden'
             except LeakageDenied:
                 row.update(status='blocked',reason='oracle_leakage'); halt='oracle_leakage'
             except BudgetDenied as exc:
-                row.update(status='blocked',reason=str(exc))
+                row.update(status='blocked',retrieval=None,reason=str(exc))
             except TimeoutError:
                 row.update(status='error',reason='timeout')
             except Exception as exc:
                 # Do not persist provider bodies, secrets, or prompt contents in errors.
-                row.update(status='error',reason='infrastructure_or_model_error',error_type=getattr(exc,'cause_type',type(exc).__name__),stage=getattr(exc,'stage','adapter_or_evaluator'))
+                row.update(status='error',retrieval=None,reason='infrastructure_or_model_error',error_type=getattr(exc,'cause_type',type(exc).__name__),stage=getattr(exc,'stage','adapter_or_evaluator'))
             finally:
                 row['elapsed_seconds']=round(time.monotonic()-start,3)
                 # Revision/source drift should halt even if an adapter failed earlier.
@@ -475,6 +552,9 @@ async def run_suite(d: Dataset, spec: Spec, frozen: dict, adapter, output: Path,
                 except Exception:
                     halt='identity_changed';row.update(status='error',reason=halt,retrieval=None)
         row['usage']=ledger.usage(cid)
+        if spec.embedding is not None:
+            from agent_core.benchmark.embedding_experiment import embedding_usage
+            row['embedding_usage']=embedding_usage(ledger.embedding,cid)
         rows.append(row)
         atomic_json(output/'cells'/cid/'result.json',row)
         record({'type':'cell_finished','cell_id':cid,'status':row['status'],'reason':row['reason']})
