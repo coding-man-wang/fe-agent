@@ -18,7 +18,7 @@ def read(path):
 
 def verify_run(folder, cell, confirmation, d, repository, quality_report):
     frozen=read(folder/'manifest.json')
-    require(digest(frozen)==confirmation and frozen.get('experiment_version')=='v2.0.3-g2.1','replay manifest confirmation/version mismatch')
+    require(digest(frozen)==confirmation and frozen.get('experiment_version') in ('v2.0.3-g2.1','v2.0.3-g2.2'),'replay manifest confirmation/version mismatch')
     spec=Spec.model_validate(frozen['spec']);spec.validate_for(d)
     require(frozen['matrix']==matrix(spec),'replay matrix mismatch')
     require(frozen['dataset_sha256']==d.manifest_sha256 and frozen['repository_revision']==d.manifest.repository_revision,'replay dataset identity mismatch')

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-007",
+  "title": "用户与订单列表独立体验优化",
+  "category": "parallel_task",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "本次后台体验优化包含两个互不依赖的小需求：第一，用户搜索框的提示文案从 \"Search users\" 调整为 \"Search by name or email\"；第二，当订单列表为空时，在表格区域显示 \"No orders found.\"，不要显示空表格。两个需求应分别保持原有数据请求和交互行为不变，可以独立实施和验证。",
+  "expectation": {
+    "expected_files": [
+      "src/components/UserFilters.vue",
+      "src/views/OrdersView.vue"
+    ],
+    "forbidden_files": [
+      "src/router",
+      "src/stores",
+      "src/api/requestClient.ts"
+    ],
+    "expected_behaviors": [
+      "用户搜索框 placeholder 为 Search by name or email",
+      "订单为空时显示 No orders found.",
+      "用户搜索行为保持不变",
+      "订单加载和错误处理行为保持不变",
+      "两个子需求之间没有代码依赖，可以独立实施"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

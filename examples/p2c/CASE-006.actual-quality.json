@@ -1,0 +1,870 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "evaluation_scope": "single_run_case_union",
+  "inventory_source": "observed_rows_only",
+  "verdict": "target_set_failed",
+  "semantic_correctness_verified": false,
+  "write_authorization_granted": false,
+  "investigation": {
+    "coverage": {
+      "observed": 1,
+      "comparable": 1,
+      "all_observed_comparable": true,
+      "inventory_verified": false,
+      "missing_task_ids": null,
+      "complete": true
+    },
+    "tasks": [
+      {
+        "task_id": "TASK-001",
+        "comparable": true,
+        "reason": null,
+        "runtime_status": "completed",
+        "criteria_total": 7,
+        "criteria_resolved": 7,
+        "baseline_evidence": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "candidate_evidence": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "candidate_targets": [],
+        "candidate_roles": {
+          "src/api/requestClient.ts": "dependency",
+          "src/api/users.ts": "dependency",
+          "src/components/PaginationBar.vue": "dependency",
+          "src/components/UserFilters.vue": "reference",
+          "src/mocks/service.ts": "dependency",
+          "src/stores/users.ts": "dependency",
+          "src/types/domain.ts": "dependency",
+          "src/views/UsersView.vue": "dependency"
+        }
+      }
+    ],
+    "baseline_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/components/PaginationBar.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": []
+      },
+      "test_roles": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_role_proxy": null
+      }
+    },
+    "baseline_paired_subset": {
+      "evidence": {
+        "paths": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/components/PaginationBar.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": []
+      },
+      "test_roles": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_role_proxy": null
+      }
+    },
+    "candidate_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/api/requestClient.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ]
+      },
+      "test_roles": {
+        "paths": [],
+        "required_role_proxy": null
+      }
+    },
+    "candidate_complete_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/api/requestClient.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ]
+      },
+      "test_roles": {
+        "paths": [],
+        "required_role_proxy": null
+      }
+    }
+  },
+  "change_surface": {
+    "coverage": {
+      "observed": 5,
+      "comparable": 5,
+      "all_observed_comparable": true,
+      "inventory_verified": false,
+      "missing_task_ids": null,
+      "complete": true
+    },
+    "tasks": [
+      {
+        "task_id": "TASK-002",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "insufficient_evidence",
+        "baseline_unresolved_count": 1,
+        "candidate_unresolved_count": 2,
+        "baseline_targets": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-002",
+          "sha256": "d3e8d230739b950804db231eab5955b4c6f5755ddd521883b02c72b3d09fee2d",
+          "implementation_targets": [
+            "src/stores/users.ts",
+            "src/views/UsersView.vue"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        },
+        "candidate_projection": {
+          "task_id": "TASK-002",
+          "sha256": "1eb69f56f445b3cc3472fc38615141c410e3673e9e87a10415951e16b4b931de",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/requestClient.ts",
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "insufficient_evidence",
+          "unresolved_count": 2
+        }
+      },
+      {
+        "task_id": "TASK-003",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "insufficient_evidence",
+        "baseline_unresolved_count": 2,
+        "candidate_unresolved_count": 3,
+        "baseline_targets": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-003",
+          "sha256": "d9ad356035126f8ab94754e83197bd818d586558fb51f820b83637726e857489",
+          "implementation_targets": [
+            "src/stores/users.ts",
+            "src/views/UsersView.vue"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 2
+        },
+        "candidate_projection": {
+          "task_id": "TASK-003",
+          "sha256": "85fe83f0202a3168aa1acd582e7d8634576289ee162e14cd197ce70f70773d9e",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "insufficient_evidence",
+          "unresolved_count": 3
+        }
+      },
+      {
+        "task_id": "TASK-004",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "no_change_required",
+        "baseline_unresolved_count": 0,
+        "candidate_unresolved_count": 0,
+        "baseline_targets": [
+          "src/stores/users.ts"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-004",
+          "sha256": "258f62fb4e9c072909b27801abf66fea77a6bed1a6856cd76976d20d8a82a702",
+          "implementation_targets": [
+            "src/stores/users.ts"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserTable.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 0
+        },
+        "candidate_projection": {
+          "task_id": "TASK-004",
+          "sha256": "d9310481f49ebe16a25db23b81bf8934205f427dbe18f4c4fc530cc8bf4e17dc",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/components/PaginationBar.vue",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [],
+          "create_files": [],
+          "execution_disposition": "no_change_required",
+          "unresolved_count": 0
+        }
+      },
+      {
+        "task_id": "TASK-005",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "change_required",
+        "baseline_unresolved_count": 0,
+        "candidate_unresolved_count": 2,
+        "baseline_targets": [],
+        "candidate_targets": [],
+        "disposition_changed": false,
+        "baseline_projection": {
+          "task_id": "TASK-005",
+          "sha256": "30b47619c0d3f95e975257f0b37cdf45939efbb3dfcbdccb2e65865fd1e805e3",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 0
+        },
+        "candidate_projection": {
+          "task_id": "TASK-005",
+          "sha256": "40e1970990147e8f8a09da7d76cb55071f67dc48c773f4c0c8cad8d072e3e466",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/api/requestClient.ts",
+            "src/components/UserFilters.vue",
+            "src/mocks/service.ts"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 2
+        }
+      },
+      {
+        "task_id": "TASK-006",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "change_required",
+        "baseline_unresolved_count": 1,
+        "candidate_unresolved_count": 1,
+        "baseline_targets": [],
+        "candidate_targets": [],
+        "disposition_changed": false,
+        "baseline_projection": {
+          "task_id": "TASK-006",
+          "sha256": "288ffdd5f6fca6ae87ef06762704f623aeb86b4bfb6b339396d27256427cc921",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        },
+        "candidate_projection": {
+          "task_id": "TASK-006",
+          "sha256": "ab13d1c8553d2493c3876ea796a694b8919b07a47949630ab7cf222f5e3209af",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        }
+      }
+    ],
+    "baseline_observed": {
+      "production_targets": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "forbidden_hits": [],
+        "target_set_passed": true
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 5,
+        "insufficient_evidence": 0,
+        "no_change_required": 0
+      },
+      "unresolved_task_count": 3
+    },
+    "baseline_paired_subset": {
+      "production_targets": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "forbidden_hits": [],
+        "target_set_passed": true
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 5,
+        "insufficient_evidence": 0,
+        "no_change_required": 0
+      },
+      "unresolved_task_count": 3
+    },
+    "candidate_observed": {
+      "production_targets": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "forbidden_hits": [],
+        "target_set_passed": false
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 2,
+        "insufficient_evidence": 2,
+        "no_change_required": 1
+      },
+      "unresolved_task_count": 4
+    },
+    "candidate_complete_observed": {
+      "production_targets": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "forbidden_hits": [],
+        "target_set_passed": false
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 2,
+        "insufficient_evidence": 2,
+        "no_change_required": 1
+      },
+      "unresolved_task_count": 4
+    }
+  },
+  "surface_target_missing_attribution": {
+    "missing_from_investigation_evidence": [],
+    "read_but_no_target_role": [
+      "src/stores/users.ts",
+      "src/views/UsersView.vue"
+    ],
+    "target_role_present_but_not_in_surface": []
+  },
+  "cost": {
+    "investigation_reported_tokens": {
+      "known_sum": 34135,
+      "known_count": 1,
+      "row_count": 1,
+      "complete": true
+    },
+    "investigation_usage_complete": true,
+    "investigation_elapsed_ms": {
+      "known_sum": 36128.22,
+      "known_count": 1,
+      "row_count": 1,
+      "complete": true
+    },
+    "surface_elapsed_ms": {
+      "known_sum": 353386.46,
+      "known_count": 5,
+      "row_count": 5,
+      "complete": true
+    },
+    "surface_tokens": null
+  },
+  "limitations": [
+    "case-level target role is a proxy, not a task-level oracle",
+    "baseline evidence is delivered context, candidate evidence is validated read windows",
+    "surface tests on code-change tasks may be verification hints, not write obligations",
+    "no semantic/code execution proof",
+    "without trace inventory, completeness applies only to observed rows"
+  ],
+  "input_files": {
+    "report": {
+      "name": "CASE-006.actual.jsonl",
+      "sha256": "97843a5ac04913c93df5e14cf25557e8cafcc3b66dde8c21f00632b43222be17"
+    },
+    "case": {
+      "name": "CASE-006.json",
+      "sha256": "d41d7b98aca645aee6c36f0805ccdf82d29e0016a10270aff15cb75265ba6e1f"
+    }
+  }
+}

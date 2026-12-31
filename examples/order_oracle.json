@@ -1,0 +1,4 @@
+{
+  "required_paths": ["src/views/OrdersView.vue", "src/api/orders.ts", "src/api/requestClient.ts", "src/mocks/service.ts", "src/types/domain.ts", "src/mocks/database.ts"],
+  "expected_blocked": false
+}

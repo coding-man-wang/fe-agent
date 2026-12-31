@@ -1,0 +1,10 @@
+{
+  "task_id": "ORDER-NEGATIVE",
+  "objective": "验证明确要求的 Mock 实现证据不可用时必须阻塞",
+  "criteria": [
+    {"criterion_id": "C01", "question": "确认 listOrders 的调用契约", "required_paths": ["src/api/orders.ts"]},
+    {"criterion_id": "C02", "question": "确认 mockListOrders 的实际实现", "required_paths": ["src/mocks/service.ts"]}
+  ],
+  "non_goals": ["真实后端实现", "代码修改"],
+  "constraints": ["必须引用真实代码，不得根据 import 推断被导入实现。"]
+}

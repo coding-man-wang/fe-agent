@@ -1,0 +1,14 @@
+{
+  "task_id": "ORDER-INVESTIGATION",
+  "objective": "调查订单列表状态筛选所需的现有前端行为、请求契约、Mock 实现和类型定义",
+  "criteria": [
+    {"criterion_id": "C01", "question": "订单列表页面 OrdersView 的状态、控件和 listOrders 调用如何实现？"},
+    {"criterion_id": "C02", "question": "listOrders 的签名和 Remote / Mock 调用分支如何传递参数？"},
+    {"criterion_id": "C03", "question": "requestClient 的请求配置与 query 参数透传机制是什么？"},
+    {"criterion_id": "C04", "question": "mockListOrders 是否过滤订单状态，返回什么？"},
+    {"criterion_id": "C05", "question": "Order 的 status 类型当前支持哪些值？"},
+    {"criterion_id": "C06", "question": "Mock 订单数据 orders 如何生成，各状态是否存在？"}
+  ],
+  "non_goals": ["真实后端接口实现及运行行为", "用户列表修改", "代码修改及测试执行"],
+  "constraints": ["仅基于授权的 Git commit 源码，结论不得扩展到仓库外部。"]
+}

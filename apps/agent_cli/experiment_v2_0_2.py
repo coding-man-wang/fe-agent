@@ -63,25 +63,31 @@ def freeze(d,spec,quality,repo,agent_root):
         require(bool(os.environ.get('LLM_API_KEY')) and bool(os.environ.get('LLM_BASE_URL')) and
                 os.environ.get('LLM_MODEL_ID')==spec.model and endpoint_hash()==spec.endpoint_sha256,'provider identity/config mismatch')
     check_embedding_identity(spec)
-    return {'schema_version':1,'experiment_version':'v2.0.3-g2.1','dataset_id':d.manifest.dataset_id,
+    return {'schema_version':1,'experiment_version':'v2.0.3-g2.2','dataset_id':d.manifest.dataset_id,
             'dataset_sha256':d.manifest_sha256,'quality_report_sha256':quality_sha,
             'repository_revision':d.manifest.repository_revision,'agent':source_identity(agent_root),
             'spec':spec.model_dump(mode='json'),'matrix':matrix(spec),
-            'backend':'lexical_vs_hybrid' if spec.embedding is not None else 'lexical_only','retry_policy':'none','sdk_retries':0,'seed':None,
+            'backend':('hybrid_policy_ablation' if spec.changed_variable in ('semantic_corpus','semantic_diversity') else 'lexical_vs_hybrid') if spec.embedding is not None else 'lexical_only','retry_policy':'none','sdk_retries':0,'seed':None,
             'scope':'retrieval_selection_only','holdout_enabled':False}
 
 
 def make_spec(a,d):
     ids=a.case_ids or d.manifest.pilot_case_ids
-    if getattr(a,'comparison','query_strategy')!='hybrid':
+    if getattr(a,'comparison','query_strategy')not in ('hybrid','semantic_corpus','semantic_diversity'):
         require(getattr(a,'index_lifecycle','cold_per_cell')=='cold_per_cell' and getattr(a,'cache_namespace',None) is None,'cache config requires hybrid comparison')
     if a.mode=='fixed_task_retrieval':
         embedding=None
-        if getattr(a,'comparison','query_strategy')=='hybrid':
+        if getattr(a,'comparison','query_strategy')in ('hybrid','semantic_corpus','semantic_diversity'):
             require(a.trials==1,'hybrid pilot requires one trial per case')
             groups=[Group(name='control',settings=Settings(max_files=8,query_strategy='token_enhanced')),
                     Group(name='treatment',settings=Settings(max_files=8,query_strategy='token_enhanced',semantic_enabled=True))]
             variable='semantic_enabled'
+            comparison=a.comparison
+            if comparison in ('semantic_corpus','semantic_diversity'):
+                base=Settings(max_files=8,query_strategy='token_enhanced',semantic_enabled=True)
+                changed={'semantic_corpus':'exclude_lockfiles'} if comparison=='semantic_corpus' else {'semantic_diversity':'file_top_k'}
+                groups=[Group(name='control',settings=base),Group(name='treatment',settings=base.model_copy(update=changed))]
+                variable=comparison
             require(bool(os.environ.get('EMBEDDING_MODEL_ID')),'missing EMBEDDING_MODEL_ID')
             embedding=EmbeddingSpec(model=os.environ['EMBEDDING_MODEL_ID'],endpoint_sha256=embedding_endpoint_hash(),
                 index_lifecycle=getattr(a,'index_lifecycle','cold_per_cell'),cache_namespace=getattr(a,'cache_namespace',None),
@@ -115,7 +121,7 @@ def main(argv=None):
         s.add_argument('--manifest',type=Path,required=True)
         if name=='plan':
             s.add_argument('--mode',choices=['fixed_task_retrieval','model_planning_retrieval'],default='fixed_task_retrieval')
-            s.add_argument('--comparison',choices=['query_strategy','max_files','hybrid'],default='query_strategy')
+            s.add_argument('--comparison',choices=['query_strategy','max_files','hybrid','semantic_corpus','semantic_diversity'],default='query_strategy')
             s.add_argument('--case',action='append',dest='case_ids');s.add_argument('--trials',type=int,default=1)
             s.add_argument('--max-calls',type=int,default=40);s.add_argument('--max-tokens',type=int,default=400000)
             s.add_argument('--max-case-calls',type=int,default=5);s.add_argument('--max-case-tokens',type=int,default=60000)

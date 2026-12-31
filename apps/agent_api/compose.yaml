@@ -1,0 +1,49 @@
+name: weavefe-live
+x-api-env: &api-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: weavefe
+  DB_USER: weavefe_app
+  DB_PASSWORD: ${APP_DB_PASSWORD:?请先生成 .env}
+  ADMIN_TOKEN: ${ADMIN_TOKEN:?请先生成 .env}
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: weavefe
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请先生成 .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?请先生成 .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db-init/01-app-role.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d weavefe"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build: .
+    environment: *api-env
+    command: ["/app/.venv/bin/python", "-m", "weavefe_api.manage", "migrate-seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+  api:
+    build: .
+    environment: *api-env
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/ready', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  postgres-data:

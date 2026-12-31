@@ -160,7 +160,9 @@ def diagnose(case,capture,trace):
     required=set(case.oracle.required_context_files)
     require(bool(required),'required context oracle empty')
     miss=required-candidates; lost=(required&candidates)-selected
-    return {'failure_stage':'no_candidates' if not candidates else 'candidate_recall_miss' if miss else 'selection_miss' if lost else 'required_covered',
+    from agent_core.benchmark.semantic_policy import noise_metrics
+    noise=noise_metrics([q for t in trace if t['task_type'] in ('investigation','code_change') for q in t['queries']])
+    return {**noise,'failure_stage':'no_candidates' if not candidates else 'candidate_recall_miss' if miss else 'selection_miss' if lost else 'required_covered',
         'query_count':query_count,'queries_with_hits':query_hits,'lexical_queries_with_hits':lexical_hits,'semantic_queries_with_hits':semantic_hits,
         'lexical_candidate_count':len(lexical),'semantic_candidate_count':len(semantic),'required_semantic_only_hits':len((required&semantic)-lexical),
         'required_semantic_only_paths':sorted((required&semantic)-lexical),'candidate_count':len(candidates),'selected_count':len(selected),

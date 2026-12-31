@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "approval_mode": "interactive",
+  "approved_paths": [
+    "src/stores/users.ts",
+    "src/views/UsersView.vue",
+    "tests/unit/usersStore.test.ts",
+    "tests/unit/UsersView.test.ts",
+    "tests/unit/UsersView.pagination.test.ts",
+    "tests/e2e/users.spec.ts"
+  ],
+  "protected_prefixes": ["src/router", "src/components/UserFilters.vue", "src/api", "src/mocks", "src/types"],
+  "max_provider_attempts": 40,
+  "max_task_attempts": 12,
+  "max_total_tokens": 400000,
+  "max_task_tokens": 120000,
+  "max_unknown_attempts": 2,
+  "max_proposals": 12,
+  "max_request_bytes": 800000,
+  "max_elapsed_seconds": 86400,
+  "max_active_seconds": 1800,
+  "max_approval_wait_seconds": 3600,
+  "max_provider_seconds": 180
+}

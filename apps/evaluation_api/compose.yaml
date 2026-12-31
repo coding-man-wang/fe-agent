@@ -1,0 +1,20 @@
+name: fe-agent-evaluation-v01
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: evaluation
+      POSTGRES_USER: eval_user
+      POSTGRES_PASSWORD: ${EVAL_POSTGRES_PASSWORD:-eval_local_only}
+    ports:
+      - "127.0.0.1:${EVAL_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - eval_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eval_user -d evaluation"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  eval_pgdata:

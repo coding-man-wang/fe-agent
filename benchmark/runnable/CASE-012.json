@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-012",
+  "title": "修复用户资料保存后标题不更新的问题",
+  "category": "bug_fix",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "在用户详情页修改姓名并提交资料后，页面会显示保存成功提示，但详情卡片顶部仍然显示修改前的姓名。请修复这个问题，让本地保存成功后页面中的用户姓名立即反映本次提交值。保持现有表单组件的 submit 事件契约、用户获取 API 和 Router 行为不变。",
+  "expectation": {
+    "expected_files": [
+      "src/views/UserDetailView.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/router",
+      "src/components/UserProfileForm.vue"
+    ],
+    "expected_behaviors": [
+      "提交修改后的用户名后，详情页顶部立即显示新的用户名",
+      "保存成功提示仍然正常显示",
+      "UserProfileForm 的 submit 事件契约保持不变",
+      "不新增用户更新 API",
+      "Router 行为保持不变"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

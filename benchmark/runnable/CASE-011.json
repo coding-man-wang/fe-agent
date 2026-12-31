@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-011",
+  "title": "修复用户名校验未按提交值去除空格的问题",
+  "category": "bug_fix",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "用户资料表单提交时会去除用户名首尾空格，但长度校验当前使用的是未去除空格的原始输入，导致实际提交值长度合法时也可能被错误拦截。请让用户名必填和最大长度校验基于最终提交的去除首尾空格后的值，同时保持现有错误提示风格和 email 校验行为不变。",
+  "expectation": {
+    "expected_files": [
+      "src/components/UserProfileForm.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/router",
+      "src/stores"
+    ],
+    "expected_behaviors": [
+      "用户名必填校验基于 trim 后的值",
+      "用户名最大长度校验基于 trim 后的值",
+      "合法的 trim 后用户名能够提交",
+      "提交 payload 仍然使用去除首尾空格后的用户名",
+      "email 校验行为保持不变"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

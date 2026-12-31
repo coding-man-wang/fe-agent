@@ -133,6 +133,8 @@ class Strict(BaseModel):
 class Settings(Strict):
     query_strategy: Literal['legacy', 'token_enhanced'] = 'legacy'
     semantic_enabled: bool = False
+    semantic_corpus: Literal['all','exclude_lockfiles'] = 'all'
+    semantic_diversity: Literal['chunk_top_k','file_top_k'] = 'chunk_top_k'
     max_files: int = Field(ge=1, le=32)
     max_queries: int = Field(default=6, ge=1, le=12)
     lexical_max_results: int = Field(default=20, ge=1, le=100)
@@ -177,7 +179,7 @@ class Spec(Strict):
     mode: Literal['fixed_task_retrieval', 'model_planning_retrieval']
     case_ids: list[str]
     groups: list[Group]
-    changed_variable: Literal['none', 'max_files', 'max_queries', 'lexical_max_results', 'max_total_bytes', 'query_strategy', 'semantic_enabled']
+    changed_variable: Literal['none', 'max_files', 'max_queries', 'lexical_max_results', 'max_total_bytes', 'query_strategy', 'semantic_enabled', 'semantic_corpus', 'semantic_diversity']
     trials: int = Field(default=1, ge=1, le=3)
     model: str | None = None
     endpoint_sha256: str | None = None
@@ -197,12 +199,26 @@ class Spec(Strict):
         require(semantic == (self.embedding is not None), 'embedding configuration must match semantic groups')
         if semantic:
             e=self.embedding
-            require(self.mode=='fixed_task_retrieval' and len(self.groups)==2 and self.changed_variable=='semantic_enabled', 'semantic ablation requires fixed plan and two groups')
-            require([g.settings.semantic_enabled for g in self.groups]==[False,True] and all(g.settings.query_strategy=='token_enhanced' for g in self.groups), 'semantic ablation requires lexical control and token-enhanced hybrid treatment')
+            require(self.mode=='fixed_task_retrieval' and len(self.groups)==2 and self.trials==1, 'semantic ablation requires fixed plan and two groups')
+            settings=[g.settings for g in self.groups]
+            require(all(x.query_strategy=='token_enhanced' for x in settings), 'semantic ablation requires token-enhanced queries')
+            if self.changed_variable=='semantic_enabled':
+                require([x.semantic_enabled for x in settings]==[False,True] and all(x.semantic_corpus=='all' and x.semantic_diversity=='chunk_top_k' for x in settings), 'invalid lexical/hybrid pair')
+            elif self.changed_variable in ('semantic_corpus','semantic_diversity'):
+                require(all(x.semantic_enabled for x in settings) and e.index_lifecycle=='shared_snapshot', 'semantic policy ablation requires shared hybrid snapshots')
+                require(all(x.max_files==8 and x.max_queries==6 and x.lexical_max_results==20 and x.max_total_bytes==200000 for x in settings), 'semantic policy budget must remain fixed')
+                if self.changed_variable=='semantic_corpus':
+                    require([x.semantic_corpus for x in settings]==['all','exclude_lockfiles'] and all(x.semantic_diversity=='chunk_top_k' for x in settings), 'invalid corpus pair')
+                else:
+                    require([x.semantic_diversity for x in settings]==['chunk_top_k','file_top_k'] and all(x.semantic_corpus=='all' for x in settings), 'invalid diversity pair')
+            else:
+                require(False, 'unsupported semantic ablation')
             require(hex_string(e.endpoint_sha256,64) and e.model.strip(), 'invalid embedding identity')
             require((e.index_lifecycle=='shared_snapshot' and bool(e.cache_namespace and e.cache_namespace.strip())) or (e.index_lifecycle=='cold_per_cell' and e.cache_namespace is None),'cache lifecycle/namespace mismatch')
             b=e.budget
             require(0 < b.max_case_calls <= b.max_calls and 0 < b.max_case_tokens <= b.max_tokens and b.max_unknown_calls==0, 'invalid embedding budget')
+        else:
+            require(all(g.settings.semantic_corpus=='all' and g.settings.semantic_diversity=='chunk_top_k' for g in self.groups), 'semantic policy requires semantic retrieval')
         if self.mode == 'fixed_task_retrieval':
             require(self.model is None and self.endpoint_sha256 is None and self.budget.max_calls == 0 and self.budget.max_tokens == 0,
                     'fixed-task mode must be LLM-free')
@@ -439,7 +455,7 @@ def summarize(spec: Spec, rows: list[dict], *, elapsed_seconds: float):
             keys=('calls','known_total_tokens','unknown_calls','failed_calls','input_texts','input_utf8_bytes','provider_seconds')
             result['groups'][g.name]['embedding_usage']={k:round(sum(u[k] for u in usages),6) for k in keys}
             result['groups'][g.name]['embedding_usage']['phases']={p:{k:round(sum(u['phases'][p][k] for u in usages),6) for k in keys} for p in ('index_build','query')}
-        result['embedding_scope']=('cold index build + query embeddings per treatment cell; no rerank or LLM' if spec.embedding.index_lifecycle=='cold_per_cell' else 'shared immutable index snapshot + fresh query embeddings per treatment cell; historical build usage is not current usage')
+        result['embedding_scope']=('cold index build + query embeddings per semantic cell; no rerank or LLM' if spec.embedding.index_lifecycle=='cold_per_cell' else 'shared immutable index snapshot + fresh query embeddings per semantic cell; historical build usage is not current usage')
         for g in spec.groups:
             caches=[r['index_cache'] for r in rows if r['group']==g.name and r.get('index_cache')]
             result['groups'][g.name]['index_cache']={'status_counts':dict(Counter(c['status'] for c in caches)), 'keys':sorted({c['key'] for c in caches if 'key' in c})}
@@ -452,15 +468,28 @@ def summarize(spec: Spec, rows: list[dict], *, elapsed_seconds: float):
                 'lexical_queries_with_hits':sum(x.get('lexical_queries_with_hits',x['queries_with_hits']) for x in diagnostics),
                 'semantic_queries_with_hits':sum(x.get('semantic_queries_with_hits',0) for x in diagnostics),
                 'required_semantic_only_hits':sum(x.get('required_semantic_only_hits',0) for x in diagnostics)}
+            if all('semantic_chunk_hits' in x for x in diagnostics):
+                noise={k:sum(x[k] for x in diagnostics) for k in ('semantic_chunk_hits','semantic_file_hits','semantic_duplicate_chunk_hits','semantic_lockfile_chunk_hits','semantic_lockfile_file_hits')}
+                total=noise['semantic_chunk_hits']
+                result['groups'][g.name]['diagnostics'].update(noise, semantic_duplicate_chunk_rate=noise['semantic_duplicate_chunk_hits']/total if total else None,semantic_lockfile_chunk_rate=noise['semantic_lockfile_chunk_hits']/total if total else None)
+            corpora=[r['semantic_corpus'] for r in rows if r['group']==g.name and r.get('retrieval') is not None and 'semantic_corpus' in r]
+            if corpora:
+                result['groups'][g.name]['semantic_corpus']={'cells':len(corpora),'input_chunks_per_cell':sorted({c['input_chunks'] for c in corpora}), 'included_chunks_per_cell':sorted({c['included_chunks'] for c in corpora}), 'excluded_chunks_per_cell':sorted({c['excluded_chunks'] for c in corpora}), 'excluded_paths':sorted({p for c in corpora for p in c['excluded_paths']})}
     if len(spec.groups)==2:
         a,b=[g.name for g in spec.groups]
         keyed={(r['case_id'],r['trial'],r['group']):r for r in rows}
-        pairs=[]
+        pairs=[]; rejected=[]
         for case in spec.case_ids:
             for trial in range(1,spec.trials+1):
                 x,y=keyed.get((case,trial,a)),keyed.get((case,trial,b))
                 if x and y and x.get('retrieval') and y.get('retrieval') and x.get('plan_sha256') == y.get('plan_sha256') and x.get('plan_sha256'):
-                    if spec.changed_variable=='semantic_enabled' and (not x.get('query_sha256') or x.get('query_sha256')!=y.get('query_sha256')): continue
+                    if spec.changed_variable in ('semantic_enabled','semantic_corpus','semantic_diversity') and (not x.get('query_sha256') or x.get('query_sha256')!=y.get('query_sha256')):
+                        rejected.append({'case_id':case,'trial':trial,'reason':'query_identity_mismatch'}); continue
+                    if spec.changed_variable in ('semantic_corpus','semantic_diversity'):
+                        if not x.get('query_vector_sha256') or x.get('query_vector_sha256')!=y.get('query_vector_sha256'):
+                            rejected.append({'case_id':case,'trial':trial,'reason':'query_vector_identity_mismatch'}); continue
+                        if spec.changed_variable=='semantic_diversity' and (not x.get('index_cache') or not y.get('index_cache') or x['index_cache']['snapshot_sha256']!=y['index_cache']['snapshot_sha256']):
+                            rejected.append({'case_id':case,'trial':trial,'reason':'index_snapshot_mismatch'}); continue
                     pairs.append({'case_id':case,'trial':trial,'recall_delta':y['retrieval']['recall']-x['retrieval']['recall'],
                                   'precision_delta':y['retrieval']['precision']-x['retrieval']['precision']})
                     if 'diagnostics' in x and 'diagnostics' in y:
@@ -469,6 +498,7 @@ def summarize(spec: Spec, rows: list[dict], *, elapsed_seconds: float):
         result['comparisons'].append({'control':a,'treatment':b,'complete':len(pairs)==planned,'paired_count':len(pairs),'planned_pairs':planned,
             'pairs':pairs,'mean_recall_delta':sum(p['recall_delta'] for p in pairs)/planned if len(pairs)==planned else None,
             'mean_precision_delta':sum(p['precision_delta'] for p in pairs)/planned if len(pairs)==planned else None})
+        if rejected: result['comparisons'][-1]['rejected_pairs']=rejected
         if len(pairs)==planned and all('candidate_recall_delta' in p for p in pairs):
             result['comparisons'][-1]['mean_candidate_recall_delta']=sum(p['candidate_recall_delta'] for p in pairs)/planned
         if spec.changed_variable=='max_files':
@@ -527,6 +557,13 @@ async def run_suite(d: Dataset, spec: Spec, frozen: dict, adapter, output: Path,
                         build=embedding_usage(ledger.embedding,cid)['phases']['index_build']
                         require((build['calls']==0 if c['status']=='hit' else build['calls']>0),'cache accounting mismatch')
                         row['index_cache']=c
+                    if spec.changed_variable in ('semantic_corpus','semantic_diversity'):
+                        vectors=evidence['query_vector_sha256']
+                        require(hex_string(vectors,64), 'missing semantic query vector identity')
+                        row['query_vector_sha256']=vectors
+                        corpus=evidence['semantic_corpus']
+                        require(corpus['policy']==settings.semantic_corpus and corpus['included_chunks']==evidence['semantic_chunk_count'] and corpus['input_chunks']==corpus['included_chunks']+corpus['excluded_chunks'],'semantic corpus evidence mismatch')
+                        row['semantic_corpus']=corpus
                     row['query_sha256']=digest([{'task_id':t['task_id'],'queries':t['queries']} for t in evidence['capture']['task_retrievals']])
                 row['evidence_sha256']=digest(evidence)
                 row['plan_sha256']=evidence['plan_sha256']

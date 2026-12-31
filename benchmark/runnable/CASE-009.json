@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-009",
+  "title": "侧边栏与用户表单独立可用性优化",
+  "category": "parallel_task",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "本次可用性优化包含两个互不依赖的调整：侧边栏中的 \"Orders\" 导航文案改为 \"Order management\"，路由地址仍然保持 /orders；用户资料表单的提交按钮文案从 \"Save\" 改为 \"Save profile\"，表单校验和 submit 事件保持不变。两个修改应分别实施，不引入额外依赖。",
+  "expectation": {
+    "expected_files": [
+      "src/components/AppSidebar.vue",
+      "src/components/UserProfileForm.vue"
+    ],
+    "forbidden_files": [
+      "src/router",
+      "src/api",
+      "src/stores"
+    ],
+    "expected_behaviors": [
+      "订单导航显示 Order management",
+      "订单导航仍然跳转 /orders",
+      "用户表单按钮显示 Save profile",
+      "用户表单校验和 submit 行为保持不变",
+      "两个修改互不依赖"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

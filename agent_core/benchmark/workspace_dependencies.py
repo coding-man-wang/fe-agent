@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import locale
 import os
 import shutil
 import subprocess
@@ -87,30 +88,57 @@ class NodeModulesWorkspaceProvisioner:
                     "无法为 Worktree 创建 node_modules symlink"
                 )
 
-            result = subprocess.run(
-                [
-                    "cmd",
-                    "/c",
-                    "mklink",
-                    "/J",
-                    str(target),
-                    str(self.source_node_modules),
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if result.returncode != 0 or not target.exists():
-                raise WorkspaceDependencyError(
-                    "无法为 Worktree 创建 node_modules junction: "
-                    + (result.stderr or result.stdout)
-                )
+            self._create_windows_junction(target)
 
         # The link/junction existing is not enough; npm scripts depend on .bin.
         self._require_node_modules_ready(
             node_modules=target,
             label="Execution Worktree",
         )
+
+    @staticmethod
+    def _decode_command_output(data: bytes | None) -> str:
+        """Decode diagnostics, never decide whether a command succeeded."""
+        if not data:
+            return ""
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            return data.decode("utf-16", errors="replace")
+        # Windows CMD output can use the OEM code page even when Python runs
+        # with UTF-8 mode. Try OEM/ANSI after strict UTF-8; never let decoding
+        # raise in a subprocess reader thread or mask the command's exit code.
+        encodings = ["utf-8-sig"]
+        if os.name == "nt":
+            encodings.append("oem")
+        encodings.append(locale.getencoding())
+        for encoding in dict.fromkeys(encodings):
+            try:
+                return data.decode(encoding)
+            except (LookupError, UnicodeError):
+                continue
+        return data.decode("utf-8", errors="replace")
+
+    def _create_windows_junction(self, target: Path) -> None:
+        # Capture bytes: Windows native commands need not emit UTF-8.
+        # Success still requires both exit code zero and a real target.
+        result = subprocess.run(
+            [
+                "cmd",
+                "/c",
+                "mklink",
+                "/J",
+                str(target),
+                str(self.source_node_modules),
+            ],
+            capture_output=True,
+            text=False,
+            check=False,
+        )
+        if result.returncode != 0 or not target.exists():
+            details = self._decode_command_output(result.stderr or result.stdout)
+            raise WorkspaceDependencyError(
+                "无法为 Worktree 创建 node_modules junction: "
+                f"exit_code={result.returncode}; {details}"
+            )
 
     def missing_bins(self, node_modules: str | Path | None = None) -> list[str]:
         root = (

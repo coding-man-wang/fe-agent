@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "report_sha256": "97843a5ac04913c93df5e14cf25557e8cafcc3b66dde8c21f00632b43222be17",
+  "source": "Task type inventory extracted from Full Execution record 563123a3ba8f47a2921b22e7292fd5a6 (baseline 88235523a5754af1b083436d763a9f3d); includes coalesced member IDs; outcomes not used as Oracle.",
+  "tasks": {
+    "TASK-001": "investigation",
+    "TASK-002": "code_change",
+    "TASK-003": "code_change",
+    "TASK-004": "code_change",
+    "TASK-005": "test",
+    "TASK-006": "test",
+    "TASK-007": "verification"
+  }
+}

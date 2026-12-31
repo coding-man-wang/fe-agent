@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-008",
+  "title": "用户表格与订单表格独立文案优化",
+  "category": "parallel_task",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "本次发布包含两个独立的列表文案调整：用户列表的 Status 列标题改为 \"Account status\"；订单列表的 Total 列标题改为 \"Total (USD)\"。只调整展示文案，不改变任何字段值、API、Store、Router 或数据结构。两个修改应能够独立开发和验证。",
+  "expectation": {
+    "expected_files": [
+      "src/components/UserTable.vue",
+      "src/views/OrdersView.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/stores",
+      "src/router",
+      "src/types"
+    ],
+    "expected_behaviors": [
+      "用户表格状态列标题为 Account status",
+      "订单表格金额列标题为 Total (USD)",
+      "用户与订单数据展示值保持不变",
+      "不修改 API、Store、Router、领域类型",
+      "两个修改互不依赖"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

@@ -89,7 +89,7 @@ class NativeRetrievalAdapter:
                 sanity=sanity_probe(file_indexer.build(w))
                 stage='retrieval'
                 exact, selector, builder, trace, fusion=native_components(settings.query_strategy,settings.max_queries)
-                client=None; index=None; chunker=None; cache_info=None
+                client=None; index=None; chunker=None; cache_info=None; corpus_info=None
                 searcher=EmptySemanticCodeSearcher()
                 try:
                     if settings.semantic_enabled:
@@ -108,7 +108,9 @@ class NativeRetrievalAdapter:
                         self_cache_root=self.cache_root
                         class TracedSemanticIndex(InMemorySemanticIndex):
                             async def build(self,chunks):
-                                nonlocal cache_info
+                                nonlocal cache_info, corpus_info
+                                from agent_core.benchmark.semantic_policy import filter_corpus
+                                chunks,corpus_info=filter_corpus(chunks,settings.semantic_corpus)
                                 provider.phase='index_build'
                                 if cfg.index_lifecycle=='cold_per_cell':
                                     return await super().build(chunks)
@@ -122,7 +124,12 @@ class NativeRetrievalAdapter:
                                 provider.ledger.record({'type':'index_snapshot','cell_id':provider.ledger.cell_id,**cache_info})
                             async def search(self,query,*,top_k=5):
                                 provider.phase='query'
-                                return await super().search(query,top_k=top_k)
+                                if settings.semantic_diversity=='chunk_top_k':
+                                    return await super().search(query,top_k=top_k)
+                                from agent_core.benchmark.semantic_policy import select_semantic_results
+                                # Native scoring/sort, then deduplicate before the output cap.
+                                response=await super().search(query,top_k=max(1,len(self.entries)))
+                                return response.model_copy(update={'results':select_semantic_results(response.results,top_k=top_k,policy=settings.semantic_diversity)})
                         index=TracedSemanticIndex(provider)
                         chunker=CodeChunker(max_lines=cfg.chunk_lines,overlap_lines=cfg.overlap_lines)
                         searcher=index
@@ -141,6 +148,7 @@ class NativeRetrievalAdapter:
                 require(repo_identity(w)==(revision,b''),'native retrieval modified worktree')
                 return {'repository_revision':revision,'plan_sha256':digest(preparation), 'preparation':preparation,
                         'capture':capture.model_dump(mode='json'), 'query_trace':trace,'sanity':sanity,'retrieval_backend':'hybrid' if settings.semantic_enabled else 'lexical_only',
+                        'semantic_corpus':corpus_info,'query_vector_sha256':digest(index.query_vector_cache) if index is not None else None,
                         'effective_settings':settings.model_dump(),'mode':self.spec.mode,'index_cache':cache_info,
                         'embedding_calls':ledger.embedding.usage(ledger.cell_id)['calls'] if settings.semantic_enabled else 0,'semantic_chunk_count':len(index.entries) if index is not None else 0,'rerank_calls':0,'business_execution':False}
         except (BudgetDenied,LeakageDenied,TimeoutError,asyncio.CancelledError):

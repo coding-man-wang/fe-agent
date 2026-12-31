@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-010",
+  "title": "修复用户搜索每次按键都请求的问题",
+  "category": "bug_fix",
+  "difficulty": "medium",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "用户列表搜索目前在每次输入字符时都会立即重新请求数据，输入较快时会产生过多请求。项目中已经存在可复用的防抖用户搜索能力，请修复用户列表，使连续输入时等待短暂停顿后再执行搜索。不要改变搜索 API、Store 的查询结构或状态筛选行为。",
+  "expectation": {
+    "expected_files": [
+      "src/views/UsersView.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/stores",
+      "src/router",
+      "src/composables/useDebouncedValue.ts",
+      "src/composables/useUserSearch.ts"
+    ],
+    "expected_behaviors": [
+      "连续快速输入搜索关键字时不会每个字符都立即触发一次用户请求",
+      "输入停止后会执行用户搜索",
+      "优先复用项目已有的用户搜索防抖能力",
+      "状态筛选和分页行为保持不变",
+      "不修改 API 查询协议"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-003",
+  "title": "分页状态文案格式优化",
+  "category": "single_file_change",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "优化用户列表分页组件的状态文案。当前分页中间显示类似 \"Page 2 / 5\"，请调整为更自然的 \"Page 2 of 5\"。Previous 和 Next 按钮的禁用规则、翻页事件以及分页计算逻辑全部保持不变，不修改页面、Store、API 或其他业务模块，并保证现有测试和构建继续通过。",
+  "expectation": {
+    "expected_files": [
+      "src/components/PaginationBar.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/router",
+      "src/stores",
+      "src/views",
+      "src/mocks"
+    ],
+    "expected_behaviors": [
+      "分页状态使用 Page 当前页 of 总页数 的展示格式",
+      "Previous 按钮在第一页时仍然禁用",
+      "Next 按钮在最后一页时仍然禁用",
+      "change 事件的页码计算行为保持不变",
+      "不修改 Store、API、Router、View 等无关模块"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+*.json text eol=lf
+*.ts text eol=lf
+*.patch -text
+*.sha256 text eol=lf

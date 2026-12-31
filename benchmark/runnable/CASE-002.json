@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-002",
+  "title": "用户搜索框占位文案优化",
+  "category": "single_file_change",
+  "difficulty": "easy",
+  "repository_name": "fe-agent-benchmark-web",
+  "base_commit_sha": "f5c29aac0d6dee053fdf10f6118e82b5adbd17af",
+  "requirement": "优化用户列表的搜索框提示文案。当前搜索输入框 placeholder 为 \"Search users\"，请修改为 \"Search by name or email\"，让用户更明确地知道支持按照姓名或邮箱搜索。保持现有搜索行为、状态筛选和事件交互不变，不修改 Store、API、Router 等无关模块，并保证现有测试和构建继续通过。",
+  "expectation": {
+    "expected_files": [
+      "src/components/UserFilters.vue"
+    ],
+    "forbidden_files": [
+      "src/api",
+      "src/router",
+      "src/stores",
+      "src/mocks"
+    ],
+    "expected_behaviors": [
+      "用户搜索输入框的 placeholder 为 Search by name or email",
+      "搜索输入框的 aria-label 保持现有行为",
+      "搜索 keyword 的 update 事件行为保持不变",
+      "状态筛选行为保持不变",
+      "不修改 Store、API、Router、Mock 等无关模块"
+    ],
+    "verification_command_ids": [
+      "frontend-lint",
+      "frontend-typecheck",
+      "frontend-unit-test",
+      "frontend-build"
+    ]
+  }
+}

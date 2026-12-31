@@ -1,0 +1,1474 @@
+{
+  "schema_version": 1,
+  "case_id": "CASE-006",
+  "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+  "evaluation_scope": "single_run_case_union",
+  "inventory_source": "report_bound_task_manifest",
+  "verdict": "target_set_failed",
+  "semantic_correctness_verified": false,
+  "write_authorization_granted": false,
+  "investigation": {
+    "coverage": {
+      "observed": 1,
+      "comparable": 1,
+      "all_observed_comparable": true,
+      "inventory_verified": true,
+      "missing_task_ids": [],
+      "complete": true
+    },
+    "tasks": [
+      {
+        "task_id": "TASK-001",
+        "comparable": true,
+        "reason": null,
+        "runtime_status": "completed",
+        "criteria_total": 7,
+        "criteria_resolved": 7,
+        "baseline_evidence": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "candidate_evidence": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "candidate_targets": [],
+        "candidate_roles": {
+          "src/api/requestClient.ts": "dependency",
+          "src/api/users.ts": "dependency",
+          "src/components/PaginationBar.vue": "dependency",
+          "src/components/UserFilters.vue": "reference",
+          "src/mocks/service.ts": "dependency",
+          "src/stores/users.ts": "dependency",
+          "src/types/domain.ts": "dependency",
+          "src/views/UsersView.vue": "dependency"
+        }
+      }
+    ],
+    "baseline_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/components/PaginationBar.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": []
+      },
+      "test_roles": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_role_proxy": null
+      }
+    },
+    "baseline_paired_subset": {
+      "evidence": {
+        "paths": [
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/components/PaginationBar.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": []
+      },
+      "test_roles": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_role_proxy": null
+      }
+    },
+    "candidate_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/api/requestClient.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ]
+      },
+      "test_roles": {
+        "paths": [],
+        "required_role_proxy": null
+      }
+    },
+    "candidate_complete_observed": {
+      "evidence": {
+        "paths": [
+          "src/api/requestClient.ts",
+          "src/api/users.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "src/mocks/service.ts",
+          "src/stores/users.ts",
+          "src/types/domain.ts",
+          "src/views/UsersView.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_hits": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "required_missing": [],
+        "required_recall": 1.0,
+        "useful_hits": [
+          "src/api/users.ts",
+          "src/mocks/service.ts",
+          "src/types/domain.ts"
+        ],
+        "forbidden_hits": [],
+        "unclassified_paths": [
+          "src/api/requestClient.ts",
+          "src/components/PaginationBar.vue",
+          "src/components/UserFilters.vue",
+          "tests/e2e/users.spec.ts",
+          "tests/unit/usersStore.test.ts"
+        ]
+      },
+      "target_role_proxy": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "target_role_missing_attribution": {
+        "not_in_evidence": [],
+        "read_or_delivered_unassessed": [],
+        "assessed_non_target": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ]
+      },
+      "test_roles": {
+        "paths": [],
+        "required_role_proxy": null
+      }
+    }
+  },
+  "change_surface": {
+    "coverage": {
+      "observed": 5,
+      "comparable": 5,
+      "all_observed_comparable": true,
+      "inventory_verified": true,
+      "missing_task_ids": [],
+      "complete": true
+    },
+    "tasks": [
+      {
+        "task_id": "TASK-002",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "insufficient_evidence",
+        "baseline_unresolved_count": 1,
+        "candidate_unresolved_count": 2,
+        "baseline_targets": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-002",
+          "sha256": "d3e8d230739b950804db231eab5955b4c6f5755ddd521883b02c72b3d09fee2d",
+          "implementation_targets": [
+            "src/stores/users.ts",
+            "src/views/UsersView.vue"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        },
+        "candidate_projection": {
+          "task_id": "TASK-002",
+          "sha256": "1eb69f56f445b3cc3472fc38615141c410e3673e9e87a10415951e16b4b931de",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/requestClient.ts",
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "insufficient_evidence",
+          "unresolved_count": 2
+        }
+      },
+      {
+        "task_id": "TASK-003",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "insufficient_evidence",
+        "baseline_unresolved_count": 2,
+        "candidate_unresolved_count": 3,
+        "baseline_targets": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-003",
+          "sha256": "d9ad356035126f8ab94754e83197bd818d586558fb51f820b83637726e857489",
+          "implementation_targets": [
+            "src/stores/users.ts",
+            "src/views/UsersView.vue"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 2
+        },
+        "candidate_projection": {
+          "task_id": "TASK-003",
+          "sha256": "85fe83f0202a3168aa1acd582e7d8634576289ee162e14cd197ce70f70773d9e",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "insufficient_evidence",
+          "unresolved_count": 3
+        }
+      },
+      {
+        "task_id": "TASK-004",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "no_change_required",
+        "baseline_unresolved_count": 0,
+        "candidate_unresolved_count": 0,
+        "baseline_targets": [
+          "src/stores/users.ts"
+        ],
+        "candidate_targets": [],
+        "disposition_changed": true,
+        "baseline_projection": {
+          "task_id": "TASK-004",
+          "sha256": "258f62fb4e9c072909b27801abf66fea77a6bed1a6856cd76976d20d8a82a702",
+          "implementation_targets": [
+            "src/stores/users.ts"
+          ],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserTable.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [],
+          "execution_disposition": "change_required",
+          "unresolved_count": 0
+        },
+        "candidate_projection": {
+          "task_id": "TASK-004",
+          "sha256": "d9310481f49ebe16a25db23b81bf8934205f427dbe18f4c4fc530cc8bf4e17dc",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/components/PaginationBar.vue",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [],
+          "create_files": [],
+          "execution_disposition": "no_change_required",
+          "unresolved_count": 0
+        }
+      },
+      {
+        "task_id": "TASK-005",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "change_required",
+        "baseline_unresolved_count": 0,
+        "candidate_unresolved_count": 2,
+        "baseline_targets": [],
+        "candidate_targets": [],
+        "disposition_changed": false,
+        "baseline_projection": {
+          "task_id": "TASK-005",
+          "sha256": "30b47619c0d3f95e975257f0b37cdf45939efbb3dfcbdccb2e65865fd1e805e3",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 0
+        },
+        "candidate_projection": {
+          "task_id": "TASK-005",
+          "sha256": "40e1970990147e8f8a09da7d76cb55071f67dc48c773f4c0c8cad8d072e3e466",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/api/requestClient.ts",
+            "src/components/UserFilters.vue",
+            "src/mocks/service.ts"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 2
+        }
+      },
+      {
+        "task_id": "TASK-006",
+        "comparable": true,
+        "reason": null,
+        "resolver_invoked": true,
+        "baseline_disposition": "change_required",
+        "candidate_disposition": "change_required",
+        "baseline_unresolved_count": 1,
+        "candidate_unresolved_count": 1,
+        "baseline_targets": [],
+        "candidate_targets": [],
+        "disposition_changed": false,
+        "baseline_projection": {
+          "task_id": "TASK-006",
+          "sha256": "288ffdd5f6fca6ae87ef06762704f623aeb86b4bfb6b339396d27256427cc921",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        },
+        "candidate_projection": {
+          "task_id": "TASK-006",
+          "sha256": "ab13d1c8553d2493c3876ea796a694b8919b07a47949630ab7cf222f5e3209af",
+          "implementation_targets": [],
+          "dependencies": [
+            "src/api/users.ts",
+            "src/components/PaginationBar.vue",
+            "src/mocks/service.ts",
+            "src/stores/users.ts",
+            "src/types/domain.ts",
+            "src/views/UsersView.vue"
+          ],
+          "references": [
+            "src/components/UserFilters.vue"
+          ],
+          "tests": [
+            "tests/e2e/users.spec.ts",
+            "tests/unit/UsersView.test.ts",
+            "tests/unit/usersStore.test.ts"
+          ],
+          "create_files": [
+            "tests/unit/UsersView.test.ts"
+          ],
+          "execution_disposition": "change_required",
+          "unresolved_count": 1
+        }
+      }
+    ],
+    "baseline_observed": {
+      "production_targets": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "forbidden_hits": [],
+        "target_set_passed": true
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 5,
+        "insufficient_evidence": 0,
+        "no_change_required": 0
+      },
+      "unresolved_task_count": 3
+    },
+    "baseline_paired_subset": {
+      "production_targets": {
+        "predicted": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "fp": [],
+        "fn": [],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 1.0,
+        "recall": 1.0,
+        "forbidden_hits": [],
+        "target_set_passed": true
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 5,
+        "insufficient_evidence": 0,
+        "no_change_required": 0
+      },
+      "unresolved_task_count": 3
+    },
+    "candidate_observed": {
+      "production_targets": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "forbidden_hits": [],
+        "target_set_passed": false
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 2,
+        "insufficient_evidence": 2,
+        "no_change_required": 1
+      },
+      "unresolved_task_count": 4
+    },
+    "candidate_complete_observed": {
+      "production_targets": {
+        "predicted": [],
+        "expected": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "src/stores/users.ts",
+          "src/views/UsersView.vue"
+        ],
+        "allowed_extra": [],
+        "unexpected": [],
+        "precision": 0.0,
+        "recall": 0.0,
+        "forbidden_hits": [],
+        "target_set_passed": false
+      },
+      "tests": {
+        "paths": [
+          "tests/e2e/users.spec.ts",
+          "tests/unit/UsersView.test.ts",
+          "tests/unit/usersStore.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "create_files": {
+        "paths": [
+          "tests/unit/UsersView.test.ts"
+        ],
+        "required_metrics": null,
+        "outside_allowed_change": [],
+        "forbidden_hits": []
+      },
+      "dispositions": {
+        "None": 0,
+        "change_required": 2,
+        "insufficient_evidence": 2,
+        "no_change_required": 1
+      },
+      "unresolved_task_count": 4
+    }
+  },
+  "surface_target_missing_attribution": {
+    "missing_from_investigation_evidence": [],
+    "read_but_no_target_role": [
+      "src/stores/users.ts",
+      "src/views/UsersView.vue"
+    ],
+    "target_role_present_but_not_in_surface": []
+  },
+  "cost": {
+    "investigation_reported_tokens": {
+      "known_sum": 34135,
+      "known_count": 1,
+      "row_count": 1,
+      "complete": true
+    },
+    "investigation_usage_complete": true,
+    "investigation_elapsed_ms": {
+      "known_sum": 36128.22,
+      "known_count": 1,
+      "row_count": 1,
+      "complete": true
+    },
+    "surface_elapsed_ms": {
+      "known_sum": 353386.46,
+      "known_count": 5,
+      "row_count": 5,
+      "complete": true
+    },
+    "surface_tokens": null
+  },
+  "limitations": [
+    "case-level target role is a proxy, not a task-level oracle",
+    "baseline evidence is delivered context, candidate evidence is validated read windows",
+    "surface tests on code-change tasks may be verification hints, not write obligations",
+    "no semantic/code execution proof",
+    "without trace inventory, completeness applies only to observed rows",
+    "task inventory supplied externally; no independent trace authentication"
+  ],
+  "test_obligations": {
+    "schema_version": 1,
+    "case_id": "CASE-006",
+    "revision": "716531d63d9103659c8738c8c3dd17ef148c2ebf",
+    "review_evidence_source": "bundled_review_snapshot",
+    "review_status_counts": {
+      "covered": 0,
+      "missing": 3,
+      "partial": 3,
+      "unknown": 2
+    },
+    "baseline": {
+      "missing_surface_task_ids": [],
+      "missing_test_task_ids": [],
+      "test_write_paths": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/UsersView.test.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "resolved_test_write_paths": [
+        "tests/unit/UsersView.test.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "tentative_test_write_paths": [
+        "tests/e2e/users.spec.ts"
+      ],
+      "code_change_test_hints": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "existing_test_write_paths": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "new_test_create_paths": [
+        "tests/unit/UsersView.test.ts"
+      ],
+      "creation_necessity_verified": false,
+      "outside_allowed_test_writes": [],
+      "forbidden_write_hits": [],
+      "obligations": [
+        {
+          "id": "B01",
+          "behavior": "用户可以选择每页显示 10 条或 20 条数据",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有用户列表 E2E 仅断言搜索结果，不验证 10/20 选择控件。",
+          "citations": [
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "test('user list can be searched'"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/UsersView.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B02",
+          "behavior": "默认 pageSize 仍然为 10",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有 store 单测没有默认 pageSize=10 的断言。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "expect(store.page).toBe(1)"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B03",
+          "behavior": "修改 pageSize 后 page 重置为 1",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "已验证筛选操作重置 page，未验证 pageSize 切换重置。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "store.setKeyword('alice')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B04",
+          "behavior": "修改 pageSize 后重新获取用户列表",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有 E2E 不验证 pageSize 变更后的重新请求；需断言请求或列表更新。",
+          "citations": [
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "getByLabel('Search users')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B05",
+          "behavior": "totalPages 根据新的 pageSize 自动重新计算",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "分页组件仅断言下一页事件，未验证 pageSize 变化后的总页数。",
+          "citations": [
+            {
+              "path": "tests/unit/PaginationBar.test.ts",
+              "start_line": 5,
+              "end_line": 9,
+              "contains": "expect(wrapper.emitted('change')?.[0]).toEqual([2])"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B06",
+          "behavior": "现有 keyword 和 status 筛选行为保持不变",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "store 单测验证 keyword/status 更新时重置页码，E2E 验证搜索；缺少切换 pageSize 后筛选保留的断言。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "store.setStatus('active')"
+            },
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "getByText('user2@example.com')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            [
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned",
+          "behavior_verified": false
+        },
+        {
+          "id": "B07",
+          "behavior": "复用现有 UserQuery pageSize，不修改 API 请求协议",
+          "kind": "scope_invariant",
+          "review_status": "unknown",
+          "review_note": "复用 UserQuery 和请求协议保持不变需独立源码差异及请求契约验证，不从测试文件路径推断。",
+          "citations": [],
+          "write_groups": [],
+          "matched_write_paths_by_group": [],
+          "resolved_write_paths_by_group": [],
+          "protected_path_hits": [],
+          "plan_status": "scope_verification_required",
+          "behavior_verified": false
+        },
+        {
+          "id": "B08",
+          "behavior": "Mock 服务保持不变",
+          "kind": "scope_invariant",
+          "review_status": "unknown",
+          "review_note": "Mock 行为不变需独立源码差异或回归验证。",
+          "citations": [],
+          "write_groups": [],
+          "matched_write_paths_by_group": [],
+          "resolved_write_paths_by_group": [],
+          "protected_path_hits": [],
+          "plan_status": "scope_verification_required",
+          "behavior_verified": false
+        }
+      ],
+      "behavior_obligation_count": 6,
+      "planned_count": 6,
+      "planned_coverage": 1.0,
+      "resolved_plan_count": 6,
+      "resolved_plan_coverage": 1.0,
+      "verified_behavior_coverage": null
+    },
+    "candidate": {
+      "missing_surface_task_ids": [],
+      "missing_test_task_ids": [],
+      "test_write_paths": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/UsersView.test.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "resolved_test_write_paths": [],
+      "tentative_test_write_paths": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/UsersView.test.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "code_change_test_hints": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "existing_test_write_paths": [
+        "tests/e2e/users.spec.ts",
+        "tests/unit/usersStore.test.ts"
+      ],
+      "new_test_create_paths": [
+        "tests/unit/UsersView.test.ts"
+      ],
+      "creation_necessity_verified": false,
+      "outside_allowed_test_writes": [],
+      "forbidden_write_hits": [],
+      "obligations": [
+        {
+          "id": "B01",
+          "behavior": "用户可以选择每页显示 10 条或 20 条数据",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有用户列表 E2E 仅断言搜索结果，不验证 10/20 选择控件。",
+          "citations": [
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "test('user list can be searched'"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B02",
+          "behavior": "默认 pageSize 仍然为 10",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有 store 单测没有默认 pageSize=10 的断言。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "expect(store.page).toBe(1)"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B03",
+          "behavior": "修改 pageSize 后 page 重置为 1",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "已验证筛选操作重置 page，未验证 pageSize 切换重置。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "store.setKeyword('alice')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B04",
+          "behavior": "修改 pageSize 后重新获取用户列表",
+          "kind": "behavior_test",
+          "review_status": "missing",
+          "review_note": "现有 E2E 不验证 pageSize 变更后的重新请求；需断言请求或列表更新。",
+          "citations": [
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "getByLabel('Search users')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B05",
+          "behavior": "totalPages 根据新的 pageSize 自动重新计算",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "分页组件仅断言下一页事件，未验证 pageSize 变化后的总页数。",
+          "citations": [
+            {
+              "path": "tests/unit/PaginationBar.test.ts",
+              "start_line": 5,
+              "end_line": 9,
+              "contains": "expect(wrapper.emitted('change')?.[0]).toEqual([2])"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.pagination.test.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/UsersView.test.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B06",
+          "behavior": "现有 keyword 和 status 筛选行为保持不变",
+          "kind": "behavior_test",
+          "review_status": "partial",
+          "review_note": "store 单测验证 keyword/status 更新时重置页码，E2E 验证搜索；缺少切换 pageSize 后筛选保留的断言。",
+          "citations": [
+            {
+              "path": "tests/unit/usersStore.test.ts",
+              "start_line": 6,
+              "end_line": 13,
+              "contains": "store.setStatus('active')"
+            },
+            {
+              "path": "tests/e2e/users.spec.ts",
+              "start_line": 3,
+              "end_line": 8,
+              "contains": "getByText('user2@example.com')"
+            }
+          ],
+          "write_groups": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "matched_write_paths_by_group": [
+            [
+              "tests/e2e/users.spec.ts",
+              "tests/unit/usersStore.test.ts"
+            ]
+          ],
+          "resolved_write_paths_by_group": [
+            []
+          ],
+          "protected_path_hits": [],
+          "plan_status": "write_planned_unresolved_or_partial",
+          "behavior_verified": false
+        },
+        {
+          "id": "B07",
+          "behavior": "复用现有 UserQuery pageSize，不修改 API 请求协议",
+          "kind": "scope_invariant",
+          "review_status": "unknown",
+          "review_note": "复用 UserQuery 和请求协议保持不变需独立源码差异及请求契约验证，不从测试文件路径推断。",
+          "citations": [],
+          "write_groups": [],
+          "matched_write_paths_by_group": [],
+          "resolved_write_paths_by_group": [],
+          "protected_path_hits": [],
+          "plan_status": "scope_verification_required",
+          "behavior_verified": false
+        },
+        {
+          "id": "B08",
+          "behavior": "Mock 服务保持不变",
+          "kind": "scope_invariant",
+          "review_status": "unknown",
+          "review_note": "Mock 行为不变需独立源码差异或回归验证。",
+          "citations": [],
+          "write_groups": [],
+          "matched_write_paths_by_group": [],
+          "resolved_write_paths_by_group": [],
+          "protected_path_hits": [],
+          "plan_status": "scope_verification_required",
+          "behavior_verified": false
+        }
+      ],
+      "behavior_obligation_count": 6,
+      "planned_count": 6,
+      "planned_coverage": 1.0,
+      "resolved_plan_count": 0,
+      "resolved_plan_coverage": 0.0,
+      "verified_behavior_coverage": null
+    },
+    "semantic_correctness_verified": false,
+    "write_authorization_granted": false,
+    "limitations": [
+      "manual source review, not automatic test semantics inference",
+      "path plan coverage is not assertion or execution coverage",
+      "test task type comes from report-bound inventory, not filename inference",
+      "scope invariants require independent diff/protocol verification",
+      "new test creation is proposed, not proven necessary"
+    ]
+  },
+  "input_files": {
+    "report": {
+      "name": "CASE-006.actual.jsonl",
+      "sha256": "97843a5ac04913c93df5e14cf25557e8cafcc3b66dde8c21f00632b43222be17"
+    },
+    "case": {
+      "name": "CASE-006.json",
+      "sha256": "d41d7b98aca645aee6c36f0805ccdf82d29e0016a10270aff15cb75265ba6e1f"
+    },
+    "obligations": {
+      "name": "CASE-006.obligations.json",
+      "sha256": "924c88feb30ed1b6982c3e88d2d1d3c481c71f4d173535db8a32f4289d8e2a0a"
+    },
+    "task_inventory": {
+      "name": "CASE-006.task-inventory.json",
+      "sha256": "1cfd130965f5ddeeff37f18e8c3ec4ca0b710de2b3c6c16c72bf1a6fc45c3777"
+    }
+  }
+}
